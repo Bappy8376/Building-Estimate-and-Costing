@@ -1,0 +1,839 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Building Estimation, Cost and BOQ Management</title>
+<style>
+:root{--bg:#eef2f7;--card:#fff;--text:#1e293b;--muted:#64748b;--line:#e2e8f0;--soft:#f1f5f9;--brand:#0f3a5f;--head:#0f3a5f;--nav:#0f172a;--accent:#2563eb}
+body.dark{--bg:#0b1220;--card:#162033;--text:#e2e8f0;--muted:#94a3b8;--line:#2b3a55;--soft:#1e2a42;--brand:#7dd3fc;--head:#12304d;--nav:#070d19}
+*{box-sizing:border-box}
+body{margin:0;font-family:"Segoe UI","Noto Sans Bengali",Arial,sans-serif;background:var(--bg);color:var(--text)}
+header{background:var(--head);color:#fff;padding:10px 16px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;position:sticky;top:0;z-index:10}
+header h1{font-size:17px;margin:0}header p{margin:2px 0 0;font-size:12px;opacity:.85}
+.topctl{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.topctl select,.topctl button{width:auto;margin:0;padding:8px;border-radius:8px;border:0;cursor:pointer}
+#menuBtn{display:none}
+.wrap{display:flex;min-height:calc(100vh - 62px)}
+nav{width:230px;background:var(--nav);padding:10px;flex-shrink:0}
+nav h4{color:#64748b;font-size:11px;margin:12px 8px 4px;text-transform:uppercase}
+nav button{display:block;width:100%;text-align:left;background:transparent;color:#e2e8f0;border:0;padding:10px 12px;border-radius:8px;cursor:pointer;font-size:14px;margin-bottom:2px}
+nav button.active,nav button:hover{background:#1e40af}
+main{flex:1;padding:18px;min-width:0}
+h2{margin:0 0 12px}h3{margin:0 0 8px}
+.card{background:var(--card);border-radius:12px;padding:16px;box-shadow:0 2px 8px rgba(0,0,0,.06);margin-bottom:16px}
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:16px}
+.kpi{background:var(--card);padding:16px;border-radius:12px;border-left:4px solid var(--accent)}
+.kpi b{font-size:21px;color:var(--brand)}.kpi span{font-size:12px;color:var(--muted);display:block}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:10px;align-items:end}
+label{font-size:12px;font-weight:700;color:var(--muted);display:block}
+input,select,textarea{width:100%;padding:9px;border:1px solid var(--line);border-radius:8px;margin-top:4px;background:var(--card);color:var(--text);font:inherit;font-size:14px}
+.btn{background:var(--head);color:#fff;border:0;padding:9px 15px;border-radius:8px;cursor:pointer;font-weight:700;margin:10px 6px 0 0}
+.btn.green{background:#15803d}.btn.gray{background:#64748b}.btn.red{background:#b91c1c}
+.mini{border:1px solid var(--line);background:var(--soft);color:var(--text);border-radius:6px;padding:4px 8px;cursor:pointer;margin-right:3px}
+.tbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;justify-content:space-between}
+.tbar input{max-width:260px;margin:0}.tbar .btn{margin-top:0}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;margin-top:10px;font-size:13px}
+th{background:var(--head);color:#fff;padding:9px;text-align:left;white-space:nowrap}
+td{padding:8px;border-bottom:1px solid var(--line)}
+td.num,th.num{text-align:right;white-space:nowrap}
+td input{margin:0;min-width:80px}
+tr.total td{font-weight:700;background:var(--soft)}
+.small{font-size:12px;color:var(--muted)}
+.formula{background:var(--soft);padding:10px;border-radius:8px;font-size:13px;margin-top:10px;line-height:1.6}
+.bar{height:12px;background:var(--soft);border-radius:8px;overflow:hidden;margin-bottom:10px}.bar i{display:block;height:100%;background:var(--accent)}
+.alert{color:#dc2626;font-weight:700}.ok{color:#16a34a;font-weight:700}
+.editing{outline:2px solid #f59e0b}
+#toast{position:fixed;bottom:18px;right:18px;background:#15803d;color:#fff;padding:10px 16px;border-radius:8px;opacity:0;pointer-events:none;transition:.3s;z-index:20}
+#toast.show{opacity:1}
+footer{text-align:center;padding:14px;background:var(--head);color:#fff;font-weight:600}
+.printonly{display:none}
+@media(max-width:850px){.wrap{flex-direction:column}nav{width:100%;display:none}nav.open{display:block}#menuBtn{display:inline-block}.kpis{grid-template-columns:1fr 1fr}header{position:static}main{padding:12px}}
+@media print{header,nav,footer,.noprint,#toast{display:none!important}.wrap{display:block}body,body.dark{--bg:#fff;--card:#fff;--text:#000;--muted:#333;--line:#bbb;--soft:#eee;--brand:#000;background:#fff}.card{box-shadow:none;padding:0}th{background:#ddd;color:#000}.printonly{display:block}main{padding:0}tr{page-break-inside:avoid}}
+.sheetbar{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:8px}
+.sheetbar button,.sheetbar select,.sheetbar input{width:auto;margin:0;padding:7px 10px;border-radius:7px;border:1px solid var(--line);background:var(--soft);color:var(--text);cursor:pointer;font-size:13px}
+.sheetbar input{cursor:text;background:var(--card);min-width:150px}
+.sheetbar .pri{background:#15803d;color:#fff;border-color:#15803d;font-weight:700}
+.fbar{display:flex;gap:6px;margin-bottom:6px}.fbar b{min-width:54px;text-align:center;padding:8px;background:var(--soft);border-radius:6px;font-size:13px}.fbar input{margin:0;font-family:Consolas,monospace}
+.gridwrap{overflow:auto;max-height:62vh;border:1px solid var(--line);outline:none}
+table.sheet{margin:0;border-collapse:separate;border-spacing:0;font-size:13px;table-layout:fixed;width:max-content;min-width:100%}
+table.sheet th,table.sheet td{border-right:1px solid var(--line);border-bottom:1px solid var(--line);padding:5px 7px;height:30px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+table.sheet thead th{position:sticky;top:0;z-index:3;text-align:center;font-size:12px}
+table.sheet thead th small{display:block;opacity:.6;font-weight:400}
+table.sheet .rn{position:sticky;left:0;z-index:2;background:var(--soft);color:var(--muted);text-align:center;font-weight:400;cursor:pointer}
+table.sheet thead .rn{z-index:4;background:var(--head)}
+table.sheet td{cursor:cell;user-select:none;background:var(--card)}
+table.sheet td.ro{background:var(--soft)}
+table.sheet td.num{text-align:right}
+table.sheet td.sel{background:rgba(37,99,235,.16)}
+table.sheet td.cur{box-shadow:inset 0 0 0 2px var(--accent)}
+table.sheet td.edit{padding:0}
+table.sheet td.edit input,table.sheet td.edit select{margin:0;height:29px;padding:3px 5px;border:2px solid var(--accent);border-radius:0;font-size:13px}
+table.sheet tfoot td{position:sticky;bottom:0;font-weight:700;background:var(--soft);z-index:1}
+.status{display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;font-size:12px;color:var(--muted);margin-top:6px}
+.boqrep th,.boqrep td{border:1px solid var(--line);vertical-align:top}
+.boqrep .sec td{font-weight:700;background:var(--soft)}
+@media print{.boqrep{font-size:11px}.printtitle{display:block}@page{size:A4;margin:12mm}}
+</style>
+</head>
+<body>
+<header>
+  <div><h1>🏗️ Building Estimation, Cost & BOQ</h1><p id="sub">BDT (৳) • PWD / LGED / RHD / Custom</p></div>
+  <div class="topctl">
+    <button id="menuBtn" onclick="document.getElementById('nav').classList.toggle('open')">☰</button>
+    <select id="projSel" title="Project" onchange="pref('activeProject',+this.value)"></select>
+    <select id="langSel" title="Language" onchange="pref('lang',this.value)"><option value="bn">বাংলা</option><option value="en">English</option><option value="hi">हिन्दी</option></select>
+    <select id="unitSel" title="Unit system" onchange="pref('unitSystem',this.value)"><option value="SI">SI</option><option value="MKS">MKS</option><option value="FPS">FPS</option></select>
+    <button title="Dark / Light" onclick="pref('dark',!DB.dark)">🌓</button>
+  </div>
+</header>
+<div class="wrap"><nav id="nav" class="noprint"></nav><main id="main"></main></div>
+<footer>Developed by Bappy Boshu</footer>
+<div id="toast"></div>
+
+<script>
+const OLDKEY='building_est_v2_empty', KEY='building_boq_v3';
+const FT=0.3048,SFT=10.7639,CFT=35.3147,LB=2.20462;
+function L(bn,en,hi){const l=DB.lang;return l==='en'?en:l==='hi'?(hi||en):bn;}
+const PARTS={A:['সিভিল ওয়ার্ক','Civil Works'],B:['স্যানিটারি ও পানি সরবরাহ','Sanitary & Water Supply'],C:['বৈদ্যুতিক কাজ','Electrification Works'],D:['অন্যান্য (HVAC, ফায়ার ইত্যাদি)','Other Works (HVAC, Fire etc.)']};
+const SECTIONS=['Preliminary & Site Works','Earth Work','Foundation & Soling','Plain Concrete','RCC Work','Reinforcement','Brick Work','Plaster Work','Floor & Tiles','Doors & Windows','Grill & Metal Work','Paint & Finishing','Water Proofing','Water Supply','Sanitary Fixtures','Drainage & Sewerage','Wiring & Points','Panel, DB & Cables','Fittings & Fixtures','HVAC','Fire Fighting','Miscellaneous'];
+const UNITS=['cum','sqm','rm','cft','sft','rft','kg','MT','nos','point','set','LS'];
+const MATS={'':['—'],c1153:['Concrete 1:1.5:3',3,[1,1.5,3]],c124:['Concrete 1:2:4',3,[1,2,4]],c136:['Concrete 1:3:6',3,[1,3,6]],bw10:['Brickwork 10" (1:6)',3,6],bw5:['Brickwork 5" (1:4)',2,4],pl12:['Plaster 12mm (1:4)',2,12],pl6:['Plaster 6mm (1:4)',2,6],tile:['Floor/Wall Tiles',2]};
+/* [part, section, description, unit, material key] */
+const SEED=[
+['A',0,'Site mobilization, cleaning and layout','LS',''],
+['A',1,'Earth work in excavation of foundation trenches','cum',''],
+['A',1,'Earth filling in foundation trenches and plinth with excavated earth','cum',''],
+['A',1,'Sand filling in plinth, in layers, watered and compacted','cum',''],
+['A',2,'One layer brick flat soling in foundation or floor','sqm',''],
+['A',3,'Mass concrete (1:3:6) in foundation or floor','cum','c136'],
+['A',4,'RCC (1:1.5:3) in footing, excluding reinforcement','cum','c1153'],
+['A',4,'RCC (1:1.5:3) in column, excluding reinforcement','cum','c1153'],
+['A',4,'RCC (1:1.5:3) in grade beam, excluding reinforcement','cum','c1153'],
+['A',4,'RCC (1:1.5:3) in floor beam, excluding reinforcement','cum','c1153'],
+['A',4,'RCC (1:1.5:3) in roof and floor slab, excluding reinforcement','cum','c1153'],
+['A',4,'RCC (1:1.5:3) in stair slab and steps, excluding reinforcement','cum','c1153'],
+['A',4,'RCC (1:2:4) in lintel and sunshade, excluding reinforcement','cum','c124'],
+['A',5,'Supply, fabrication and placing of deformed bar reinforcement','kg',''],
+['A',6,'250 mm (10") brick work with first class bricks in cement mortar (1:6)','cum','bw10'],
+['A',6,'125 mm (5") brick work with first class bricks in cement mortar (1:4)','sqm','bw5'],
+['A',7,'12 mm thick cement plaster (1:4) to walls','sqm','pl12'],
+['A',7,'6 mm thick cement plaster (1:4) to ceiling and RCC surface','sqm','pl6'],
+['A',8,'Supplying and fixing floor tiles with mortar and pointing','sqm','tile'],
+['A',8,'Supplying and fixing wall tiles with mortar and pointing','sqm','tile'],
+['A',9,'Supplying and fixing wooden door frame','rm',''],
+['A',9,'Supplying and fixing door shutter with hardware','sqm',''],
+['A',9,'Supplying and fixing aluminium sliding window with glass','sqm',''],
+['A',10,'Supplying and fixing MS window grill','sqm',''],
+['A',11,'Plastic emulsion paint to interior walls with primer','sqm',''],
+['A',11,'Weather coat paint to exterior walls with primer','sqm',''],
+['A',12,'Lime terracing / roof water proofing treatment','sqm',''],
+['B',13,'Supplying and fixing uPVC water supply pipe with fittings','rm',''],
+['B',13,'Supplying and installing overhead water tank','nos',''],
+['B',14,'Supplying and fixing water closet with accessories','set',''],
+['B',14,'Supplying and fixing wash basin with accessories','set',''],
+['B',15,'Supplying and laying uPVC soil and waste pipe','rm',''],
+['B',15,'Construction of inspection pit','nos',''],
+['B',15,'Construction of septic tank and soak well','LS',''],
+['C',16,'Light / fan point wiring with concealed conduit','point',''],
+['C',16,'Power socket point wiring with concealed conduit','point',''],
+['C',17,'Supplying and installing distribution board with breakers','set',''],
+['C',17,'Supplying and laying main cable','rm',''],
+['C',18,'Supplying and fixing LED light fitting','nos',''],
+['C',18,'Supplying and fixing ceiling fan with regulator','nos','']];
+
+const ARR=['projects','buildings','boq','meas','bbs','lib','rate','materials','labour','equip','bills','recycle','takeoff','mep'];
+function seedLib(){return SEED.map((s,i)=>({id:i+1,part:s[0],section:SECTIONS[s[1]],code:'',desc:s[2],unit:s[3],mat:s[4],PWD:0,LGED:0,RHD:0,Custom:0}));}
+function defaults(){return {v:3,company:'',address:'',lang:'bn',unitSystem:'FPS',dark:false,activeProject:0,rateSchedule:'PWD',inclSite:false,lastBackup:'',projects:[],buildings:[],boq:[],meas:[],bbs:[],lib:null,rate:[],materials:[],labour:[],equip:[],bills:[],billQty:{},recycle:[],takeoff:[],mep:[],tender:{no:'',client:'',date:'',earnest:0,validity:0,discount:0},tenders:{},settings:{wast:0,over:0,profit:0,vat:0,tax:0},sign:['Prepared by','Checked by','Approved by']};}
+const SCHEDS=['PWD','LGED','RHD','Custom'];
+const num=v=>{const n=parseFloat(v);return isFinite(n)?n:0;};
+let lastId=0;function newId(){lastId=Math.max(Date.now()*100,lastId+1);return lastId;}
+
+/* Takeoff / MEP rows of the old version become BOQ items + measurement rows; totals stay the same. */
+function migrate(d){
+  const groups={};
+  (d.takeoff||[]).forEach(t=>{
+    const sys=t.sys||'m',dims=[t.l,t.w,t.h].filter(x=>num(x)>0),dim=dims.length;
+    const unit=['nos',sys==='ft'?'rft':'rm',sys==='ft'?'sft':'sqm',sys==='ft'?'cft':'cum'][dim];
+    const rate=+(num(t.rate)*(1+num(t.wast)/100)).toFixed(6),key=[t.projectId||0,t.item,unit,rate].join('|');
+    if(!groups[key]){const s=d.lib.find(x=>x.desc===t.item);groups[key]={id:newId(),projectId:t.projectId||0,part:'A',section:s?s.section:'Miscellaneous',code:'',desc:t.item+(num(t.wast)?' (incl. '+t.wast+'% wastage)':''),unit,mat:'',src:'manual',qty:0,rate};d.boq.push(groups[key]);}
+    const base=(dims.length||num(t.nos))?dims.reduce((a,x)=>a*num(x),num(t.nos)):0;
+    d.meas.push({id:newId(),projectId:t.projectId||0,boqId:groups[key].id,desc:t.desc||t.cat||'',nos:num(t.nos),l:num(t.l),w:num(t.w),h:num(t.h),ded:Math.min(num(t.ded),Math.max(0,base))});
+  });
+  (d.mep||[]).forEach(m=>d.boq.push({id:newId(),projectId:m.projectId||0,part:m.cat==='Plumbing'?'B':m.cat==='Electrical'?'C':'D',section:m.cat==='Plumbing'?'Water Supply':m.cat==='Electrical'?'Wiring & Points':m.cat==='Fire'?'Fire Fighting':'HVAC',code:'',desc:m.item||m.cat,unit:UNITS.includes(m.unit)?m.unit:'nos',mat:'',src:'manual',qty:num(m.qty),rate:num(m.rate)}));
+  d.takeoff=[];d.mep=[];
+}
+const NUMKEYS=['nos','l','w','h','ded','qty','rate','dia','len','length','width','floors','budget','opening','purchase','used','reorder','wage','days','workers','rent','mat_','lab','eq','trans','wast','over','profit','vat','tax','retention','vds','tds','advance','other','PWD','LGED','RHD','Custom'];
+function normalize(raw){
+  const old=raw&&raw.v!==3, o=Object.assign(defaults(),raw||{});
+  ARR.forEach(c=>{if(c!=='lib'&&!Array.isArray(o[c]))o[c]=[];});
+  if(!Array.isArray(o.lib)){o.lib=seedLib();
+    const r=o.rates||{PWD:o.pwdRates||{}};
+    SCHEDS.forEach(s=>Object.entries(r[s]||{}).forEach(([n,v])=>{if(!num(v))return;let it=o.lib.find(x=>x.desc===n);if(!it){it={id:newId(),part:'A',section:'Miscellaneous',code:'',desc:n,unit:['Brickwork 5"','Plaster','Flooring Tiles','Painting'].includes(n)?'sqm':'cum',mat:'',PWD:0,LGED:0,RHD:0,Custom:0};o.lib.push(it);}it[s]=num(v);}));}
+  delete o.rates;delete o.pwdRates;
+  o.tender=Object.assign(defaults().tender,o.tender);o.settings=Object.assign(defaults().settings,o.settings);
+  if(!o.tenders)o.tenders={};if(!o.billQty)o.billQty={};
+  if(old){o.unitSystem=raw.unitSystem||'SI';o.lang=raw.lang||'en';if(o.labour.length||o.equip.length)o.inclSite=true;}
+  o.bbs.forEach(r=>{if(!r.sys)r.sys='m';});
+  o.labour.forEach(r=>{if(!r.workers){r.workers=1;}else if(old&&r.rateDay!==undefined){r.wage=num(r.rateDay);r.days=num(r.dur);}});
+  migrate(o);o.v=3;
+  return o;
+}
+/* Backups are outside input: ids reach HTML attributes, so force numbers. */
+function cleanBackup(d){
+  if(!d||typeof d!=='object'||!Array.isArray(d.projects))throw new Error('bad');
+  const fix=r=>{if(!r||typeof r!=='object')return;['id','projectId','boqId','billId'].forEach(k=>{if(r[k]!==undefined)r[k]=Number(r[k])||0;});if(!r.id)r.id=newId();Object.keys(r).forEach(k=>{if(NUMKEYS.includes(k)&&!(k==='mat'))r[k]=num(r[k]);});};
+  ARR.forEach(c=>{if(d[c]!==undefined&&d[c]!==null){if(!Array.isArray(d[c]))throw new Error('bad');d[c].forEach(r=>{fix(r);if(c==='recycle')fix(r.data);});}});
+  d.activeProject=Number(d.activeProject)||0;
+  const o=normalize(d);
+  Object.keys(o.settings).forEach(k=>o.settings[k]=num(o.settings[k]));
+  if(!SCHEDS.includes(o.rateSchedule))o.rateSchedule='PWD';
+  if(!Array.isArray(o.sign))o.sign=defaults().sign;
+  return o;
+}
+let DB;
+(function(){let raw=null;try{raw=JSON.parse(localStorage.getItem(KEY)||localStorage.getItem(OLDKEY)||'null');}catch(e){}try{DB=normalize(raw);}catch(e){DB=normalize(null);}})();
+
+let page='dashboard',curBill=0;
+const undoStack=[],redoStack=[];
+let snapshot=JSON.stringify(DB);
+function persist(){try{localStorage.setItem(KEY,snapshot);}catch(e){alert(L('ডাটা সেভ হয়নি! ব্যাকআপ ডাউনলোড করুন।','Data could not be saved! Download a backup.'));}}
+function commit(){const s=JSON.stringify(DB);if(s!==snapshot){undoStack.push(snapshot);if(undoStack.length>40)undoStack.shift();redoStack.length=0;snapshot=s;persist();}}
+function save(){commit();render();}
+function travel(from,to){if(!from.length)return toast(L('আর কিছু নেই','Nothing more'));to.push(snapshot);snapshot=from.pop();const ui={lang:DB.lang,dark:DB.dark};DB=Object.assign(JSON.parse(snapshot),ui);snapshot=JSON.stringify(DB);persist();render();}
+const undo=()=>travel(undoStack,redoStack),redo=()=>travel(redoStack,undoStack);
+
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt=n=>'৳ '+num(n).toLocaleString('en-IN',{maximumFractionDigits:0});
+const money=n=>num(n).toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2});
+const f2=n=>num(n).toLocaleString('en-IN',{maximumFractionDigits:2});
+const f3=n=>num(n).toLocaleString('en-IN',{maximumFractionDigits:3});
+function toast(t){const e=$('toast');e.textContent=t;e.classList.add('show');setTimeout(()=>e.classList.remove('show'),1800);}
+const isFPS=()=>DB.unitSystem==='FPS';
+const dispArea=m2=>isFPS()?f2(m2*SFT)+' sft':f2(m2)+' m²';
+const dispVol=m3=>isFPS()?f2(m3*CFT)+' cft':f2(m3)+' m³';
+const inScope=r=>!DB.activeProject||r.projectId===DB.activeProject;
+const list=c=>DB[c].filter(inScope);
+const project=id=>DB.projects.find(p=>p.id===id);
+const projName=id=>(project(id)||{}).name||'—';
+
+/* ---------- BOQ calculations ---------- */
+function measQty(r){const d=[r.l,r.w,r.h].map(num).filter(x=>x!==0);if(!d.length&&!num(r.nos))return 0;return d.reduce((a,x)=>a*x,num(r.nos))-num(r.ded);}
+function bbsKg(r){return num(r.dia)**2/162*num(r.len)*(r.sys==='ft'?FT:1)*num(r.nos);}
+const hasMeas=b=>DB.meas.some(m=>m.boqId===b.id);
+function boqQty(b){
+  if(b.src==='bbs'){const kg=DB.bbs.filter(r=>(r.projectId||0)===(b.projectId||0)).reduce((s,r)=>s+bbsKg(r),0);return b.unit==='MT'?kg/1000:kg;}
+  if(hasMeas(b))return DB.meas.filter(m=>m.boqId===b.id).reduce((s,m)=>s+measQty(m),0);
+  return num(b.qty);
+}
+const boqAmt=b=>boqQty(b)*num(b.rate);
+const partOrder=b=>Object.keys(PARTS).indexOf(b.part);
+const secOrder=b=>{const i=SECTIONS.indexOf(b.section);return i<0?999:i;};
+const sortedBoq=items=>[...items].sort((a,b)=>(a.projectId||0)-(b.projectId||0)||partOrder(a)-partOrder(b)||secOrder(a)-secOrder(b)||String(a.section).localeCompare(String(b.section)));
+function itemNos(){const out={},sec={},cnt={};sortedBoq(DB.boq).forEach(b=>{const p=(b.projectId||0)+b.part,k=p+'|'+b.section;if(!(k in sec)){cnt[p]=(cnt[p]||0)+1;sec[k]={n:cnt[p],i:0};}out[b.id]=`${b.part}-${sec[k].n}.${++sec[k].i}`;});return out;}
+/* BBS rows count separately only while no BOQ item of that project takes its quantity from BBS. */
+const bbsLinked=pid=>DB.boq.some(b=>b.src==='bbs'&&(b.projectId||0)===(pid||0));
+const sum=(c,f)=>list(c).reduce((s,r)=>s+f(r),0);
+function totals(){
+  const cats=Object.keys(PARTS).map(p=>[p+'. '+L(PARTS[p][0],PARTS[p][1]),list('boq').filter(b=>b.part===p).reduce((s,b)=>s+boqAmt(b),0)]).filter(c=>c[1]||c[0][0]==='A');
+  const loose=sum('bbs',r=>bbsLinked(r.projectId)?0:bbsKg(r)*num(r.rate));if(loose)cats.push([L('রড (BOQ-তে যুক্ত নয় এমন BBS)','Steel (BBS not linked to BOQ)'),loose]);
+  if(DB.inclSite){cats.push([L('লেবার','Labour'),sum('labour',r=>num(r.workers||1)*num(r.wage)*num(r.days))]);cats.push([L('ইকুইপমেন্ট','Equipment'),sum('equip',r=>num(r.rent)*num(r.days))]);}
+  const direct=cats.reduce((s,c)=>s+c[1],0),s=DB.settings;
+  const cont=direct*num(s.wast)/100,over=(direct+cont)*num(s.over)/100,prof=(direct+cont+over)*num(s.profit)/100,base=direct+cont+over+prof,vat=base*num(s.vat)/100,tax=base*num(s.tax)/100;
+  return {cats,direct,cont,over,prof,vat,tax,grand:base+vat+tax};
+}
+function rateFinal(r){const sub=num(r.mat)+num(r.lab)+num(r.eq)+num(r.trans),w=sub*num(r.wast)/100,o=(sub+w)*num(r.over)/100,p=(sub+w+o)*num(r.profit)/100;return (sub+w+o+p)*(1+(num(r.vat)+num(r.tax))/100);}
+/* Taka in words, lakh / crore system */
+function words(n){
+  const a=['','One','Two','Three','Four','Five','Six','Seven','Eight','Nine','Ten','Eleven','Twelve','Thirteen','Fourteen','Fifteen','Sixteen','Seventeen','Eighteen','Nineteen'],t=['','','Twenty','Thirty','Forty','Fifty','Sixty','Seventy','Eighty','Ninety'];
+  const two=x=>x<20?a[x]:t[Math.floor(x/10)]+(x%10?' '+a[x%10]:'');
+  const go=x=>{const p=[];if(x>=1e7){p.push(go(Math.floor(x/1e7))+' Crore');x%=1e7;}if(x>=1e5){p.push(two(Math.floor(x/1e5))+' Lakh');x%=1e5;}if(x>=1000){p.push(two(Math.floor(x/1000))+' Thousand');x%=1000;}if(x>=100){p.push(a[Math.floor(x/100)]+' Hundred');x%=100;}if(x)p.push(two(x));return p.join(' ');};
+  const paisaAll=Math.round(Math.abs(num(n))*100),tk=Math.floor(paisaAll/100),ps=paisaAll%100;
+  return (n<0?'Minus ':'')+'Taka '+(go(tk)||'Zero')+(ps?' and '+two(ps)+' Paisa':'')+' Only';
+}
+/* material requirement of one BOQ item */
+function matNeed(b){
+  const m=MATS[b.mat];if(!b.mat||!m)return null;const dim=m[1];
+  const f=dim===3?{cum:1,cft:1/CFT}[b.unit]:{sqm:1,sft:1/SFT}[b.unit];if(!f)return {bad:true};
+  const q=boqQty(b)*f,bag=v=>v*CFT/1.25,o={cement:0,sand:0,agg:0,brick:0,tile:0};
+  if(Array.isArray(m[2])){const [c,s,a]=m[2],p=q*1.54/(c+s+a);o.cement=bag(p*c);o.sand=p*s;o.agg=p*a;}
+  else if(b.mat.startsWith('bw')){const v=b.mat==='bw10'?q:q*0.125,c=v*0.25*1.33/(1+m[2]);o.brick=v*410;o.cement=bag(c);o.sand=c*m[2];}
+  else if(b.mat.startsWith('pl')){const c=q*m[2]/1000*1.33/5;o.cement=bag(c);o.sand=c*4;}
+  else o.tile=q*1.05;
+  return o;
+}
+
+/* ---------- spreadsheet formulas: own parser, never eval ---------- */
+function parseFormula(src,getRef,getRange){
+  const tk=src.match(/\{[a-zA-Z_]+@\d+\}:\{[a-zA-Z_]+@\d+\}|\{[a-zA-Z_]+@\d+\}|\d*\.?\d+|[A-Za-z]+|[-+*/^(),%]|\S/g)||[];let i=0;
+  const eat=x=>{if(tk[i]!==x)throw 0;i++;};
+  const expr=()=>{let v=term();while(tk[i]==='+'||tk[i]==='-'){const o=tk[i++],r=term();v=o==='+'?v+r:v-r;}return v;};
+  const term=()=>{let v=pow();while(tk[i]==='*'||tk[i]==='/'){const o=tk[i++],r=pow();v=o==='*'?v*r:v/r;}return v;};
+  const pow=()=>{let v=unary();if(tk[i]==='^'){i++;v=Math.pow(v,pow());}return v;};
+  const unary=()=>{if(tk[i]==='-'){i++;return -unary();}if(tk[i]==='+'){i++;return unary();}let v=atom();while(tk[i]==='%'){i++;v/=100;}return v;};
+  const FN={SUM:a=>a.reduce((s,x)=>s+x,0),AVERAGE:a=>a.length?FN.SUM(a)/a.length:0,MIN:a=>Math.min(...a),MAX:a=>Math.max(...a),ROUND:a=>{const p=10**(a[1]||0);return Math.round(a[0]*p)/p;},ROUNDUP:a=>{const p=10**(a[1]||0);return Math.ceil(a[0]*p-1e-9)/p;},SQRT:a=>Math.sqrt(a[0]),PI:()=>Math.PI};
+  const atom=()=>{const t=tk[i++];if(t===undefined)throw 0;
+    if(t==='('){const v=expr();eat(')');return v;}
+    if(/^[\d.]/.test(t))return parseFloat(t);
+    if(t[0]==='{'){if(t.includes('}:{'))throw 0;return getRef(t);}
+    const f=t.toUpperCase();if(!Object.prototype.hasOwnProperty.call(FN,f))throw 0;eat('(');const args=[];
+    if(tk[i]!==')')do{if(tk[i]&&tk[i].includes('}:{'))args.push(...getRange(tk[i++]));else args.push(expr());}while(tk[i]===','&&++i);
+    eat(')');return FN[f](args);};
+  const v=expr();if(i!==tk.length||!isFinite(v))throw 0;return v;
+}
+const colName=i=>(i>=26?colName(Math.floor(i/26)-1):'')+String.fromCharCode(65+i%26);
+const colIndex=s=>[...s.toUpperCase()].reduce((n,c)=>n*26+c.charCodeAt(0)-64,0)-1;
+
+/* ---------- Excel-like sheet ---------- */
+let G=null;           // active sheet
+const gridState={};   // selection, search and scroll per sheet
+const C=(k,label,w,type='text',extra={})=>({k,label,w,type,...extra});
+function Sheet(def){
+  const st=gridState[def.key]||(gridState[def.key]={r:0,c:0,r2:0,c2:0,q:'',x:0,y:0});
+  G={...def,st,editing:false};
+  return `<div class="card">
+  <div class="sheetbar noprint">${def.fixed?'':`<button class="pri" onclick="gAdd()">＋ ${L('সারি','Row')}</button><button onclick="gInsert()" title="Insert below">⤵ ${L('ঢোকান','Insert')}</button><button onclick="gDup()">📄 ${L('কপি সারি','Duplicate')}</button><button onclick="gDelete()">🗑️ ${L('মুছুন','Delete')}</button><button onclick="gMove(-1)" title="Move up">▲</button><button onclick="gMove(1)" title="Move down">▼</button>`}
+  <button onclick="undo()" title="Ctrl+Z">↶</button><button onclick="redo()" title="Ctrl+Y">↷</button><button onclick="gFill()" title="Ctrl+D">⬇ Fill</button><button onclick="gCopy()">📋 Copy</button>
+  <input id="gq" placeholder="🔍 ${L('খুঁজুন','Search')}" value="${esc(st.q)}" oninput="G.st.q=this.value;gDraw()">
+  <button onclick="exportSheet()">⬇ Excel</button><button onclick="exportCSV()">CSV</button><button onclick="window.print()">🖨</button>${def.tools||''}</div>
+  <div class="fbar noprint"><b id="gref">A1</b><input id="gfx" placeholder="fx" onkeydown="if(event.key==='Enter'){gSet(G.st.r,G.st.c,this.value);gDone();$('gw').focus();}"></div>
+  <div class="gridwrap" id="gw" tabindex="0"></div>
+  <div class="status noprint"><span id="gstat"></span><span>${L('ক্লিক করে বাছুন • টাইপ করলেই লেখা শুরু • Enter/F2 এডিট • Excel থেকে Ctrl+V পেস্ট • =2*3.5 বা =SUM(F1:F4)','Click to select • type to overwrite • Enter/F2 edit • Ctrl+V pastes from Excel • =2*3.5 or =SUM(F1:F4)')}</span></div></div>`;
+}
+const gAll=()=>G.rows();
+function gView(){const q=G.st.q.toLowerCase();return gAll().map((r,i)=>({r,i})).filter(x=>!q||G.cols.map((c,j)=>gText(x.r,j)).join(' ').toLowerCase().includes(q));}
+const opts=(c,r)=>(typeof c.opts==='function'?c.opts(r):c.opts).map(o=>Array.isArray(o)?o:[o,o]);
+const isRO=(r,c)=>c.type==='calc'||!!(c.ro&&c.ro(r));
+function gVal(r,j){const c=G.cols[j];return c.get?c.get(r):r[c.k];}
+function gText(r,j){const c=G.cols[j],v=gVal(r,j);if(c.type==='select'){const o=opts(c,r).find(o=>String(o[0])===String(v??''));return o?o[1]:String(v??'');}if(c.type==='num')return v===undefined||v===''||v===0?(v===0?'0':''):f3(v);if(c.type==='calc')return typeof v==='number'?(c.money?money(v):f3(v)):String(v??'');return String(v??'');}
+function gDraw(){
+  const w=$('gw');if(!w||!G)return;const st=G.st,view=gView();
+  if(view.length&&!view.some(x=>x.i===st.r)){st.r=st.r2=view[0].i;}
+  const foot=G.cols.some(c=>c.total);
+  w.innerHTML=`<table class="sheet"><colgroup><col style="width:42px">${G.cols.map(c=>`<col style="width:${c.w}px">`).join('')}</colgroup><thead><tr><th class="rn">#</th>${G.cols.map((c,j)=>`<th><small>${colName(j)}</small>${c.label}</th>`).join('')}</tr></thead><tbody>${view.map(({r,i})=>`<tr><th class="rn" data-row="${i}">${i+1}</th>${G.cols.map((c,j)=>{const t=gText(r,j);return `<td data-r="${i}" data-c="${j}" class="${isRO(r,c)?'ro ':''}${c.type==='num'||(c.type==='calc'&&typeof gVal(r,j)==='number')?'num':''}" title="${esc(t)}">${esc(t)}</td>`}).join('')}</tr>`).join('')||`<tr><th class="rn"></th><td colspan="${G.cols.length}">${L('কোনো ডাটা নেই — ＋ সারি চাপুন অথবা Excel থেকে পেস্ট করুন।','No data — press ＋ Row or paste from Excel.')}</td></tr>`}</tbody>${foot&&view.length?`<tfoot><tr><td></td>${G.cols.map((c,j)=>`<td class="num">${c.total?(c.money?money:f3)(view.reduce((s,x)=>s+num(gVal(x.r,j)),0)):j===0?L('মোট','Total'):''}</td>`).join('')}</tr></tfoot>`:''}</table>`;
+  w.scrollLeft=st.x;w.scrollTop=st.y;w.onscroll=()=>{st.x=w.scrollLeft;st.y=w.scrollTop;};
+  gPaint();
+}
+const rng=()=>{const s=G.st;return {r1:Math.min(s.r,s.r2),r2:Math.max(s.r,s.r2),c1:Math.min(s.c,s.c2),c2:Math.max(s.c,s.c2)};};
+const td=(r,c)=>$('gw').querySelector(`td[data-r="${r}"][data-c="${c}"]`);
+function gPaint(){
+  const st=G.st,g=rng(),nums=[];let n=0;
+  $('gw').querySelectorAll('td[data-r]').forEach(e=>{const r=+e.dataset.r,c=+e.dataset.c,s=r>=g.r1&&r<=g.r2&&c>=g.c1&&c<=g.c2;e.classList.toggle('sel',s);e.classList.toggle('cur',r===st.r&&c===st.c);if(s){n++;const col=G.cols[c];if(col.type==='num'||col.type==='calc'){const v=gVal(gAll()[r],c);if(typeof v==='number')nums.push(v);}}});
+  const row=gAll()[st.r];$('gref').textContent=colName(st.c)+(st.r+1);
+  const fx=$('gfx'),col=G.cols[st.c];if(row&&col){const f=row._f&&row._f[col.k];fx.value=f?showFormula(f):col.type==='num'?(gVal(row,st.c)??''):gText(row,st.c);fx.disabled=isRO(row,col);}else{fx.value='';}
+  const s=nums.reduce((a,b)=>a+b,0);$('gstat').textContent=`${gAll().length} ${L('সারি','rows')}`+(n>1&&nums.length?` • Sum: ${f3(s)} • Avg: ${f3(s/nums.length)} • Count: ${nums.length}`:'');
+}
+function gSelect(r,c,extend){const st=G.st;st.r=r;st.c=c;if(!extend){st.r2=r;st.c2=c;}gPaint();const e=td(r,c);if(e)e.scrollIntoView({block:'nearest',inline:'nearest'});}
+function gStep(dr,dc,extend){const v=gView().map(x=>x.i);if(!v.length)return;let p=v.indexOf(G.st.r);p=Math.max(0,Math.min(v.length-1,p+dr));const c=Math.max(0,Math.min(G.cols.length-1,G.st.c+dc));gSelect(v[p],c,extend);}
+/* formulas are stored with row ids so inserting / deleting rows keeps references right */
+function toStored(text){const rows=gAll();return text.slice(1).replace(/\$?([A-Za-z]{1,2})\$?(\d+)(?!\w|\()/g,(m,l,n)=>{const c=G.cols[colIndex(l)],r=rows[n-1];if(!c||!r)throw 0;return `{${c.k}@${r.id}}`;});}
+function showFormula(f){const rows=gAll();return '='+f.replace(/\{([a-zA-Z_]+)@(\d+)\}/g,(m,k,id)=>{const c=G.cols.findIndex(c=>c.k===k),r=rows.findIndex(r=>r.id===+id);return c<0||r<0?'#REF':colName(c)+(r+1);});}
+function evalStored(f,seen){
+  const rows=gAll();
+  const loc=t=>{const m=t.match(/\{([a-zA-Z_]+)@(\d+)\}/),c=G.cols.findIndex(c=>c.k===m[1]),r=rows.findIndex(r=>r.id===+m[2]);if(c<0||r<0)throw 0;return [r,c];};
+  const value=(r,c)=>{const row=rows[r],k=G.cols[c].k,g=row._f&&row._f[k];if(!g)return num(gVal(row,c));const key=row.id+k;if(seen.has(key))throw 0;seen.add(key);const v=evalStored(g,seen);seen.delete(key);return v;};
+  return parseFormula(f,t=>value(...loc(t)),t=>{const [a,b]=t.split(':').map(loc),out=[];for(let r=Math.min(a[0],b[0]);r<=Math.max(a[0],b[0]);r++)for(let c=Math.min(a[1],b[1]);c<=Math.max(a[1],b[1]);c++)out.push(value(r,c));return out;});
+}
+function recalc(){gAll().forEach(r=>{if(!r._f)return;G.cols.forEach(c=>{const f=r._f[c.k];if(!f||c.type!=='num')return;try{r[c.k]=+evalStored(f,new Set([r.id+c.k])).toFixed(6);}catch(e){}});});}
+const bnDigits=s=>s.replace(/[০-৯]/g,d=>'০১২৩৪৫৬৭৮৯'.indexOf(d));
+function gSet(i,j,text){
+  const r=gAll()[i],c=G.cols[j];if(!r||!c||isRO(r,c))return false;text=String(text).trim();
+  if(c.type==='num'){
+    text=bnDigits(text);
+    if(text.startsWith('=')){let f;try{f=toStored(text);const v=evalStored(f,new Set([r.id+c.k]));const o=r._f||{};o[c.k]=f;r._f=o;r[c.k]=+v.toFixed(6);}catch(e){toast(L('ফর্মুলা ভুল','Invalid formula'));return false;}}
+    else{const t=text.replace(/[,৳\s]/g,'');if(t!==''&&!isFinite(Number(t))){toast(L('শুধু সংখ্যা দিন','Numbers only'));return false;}if(r._f)delete r._f[c.k];r[c.k]=Number(t);}
+  }else if(c.type==='select'){const o=opts(c,r).find(o=>String(o[0])===text||String(o[1]).toLowerCase()===text.toLowerCase());if(!o)return false;r[c.k]=typeof o[0]==='number'?o[0]:o[0];}
+  else r[c.k]=text;
+  if(c.onset)c.onset(r);
+  return true;
+}
+function gDone(){recalc();commit();gDraw();if(G.after)G.after();}
+function gEdit(initial){
+  const st=G.st,r=gAll()[st.r],c=G.cols[st.c],e=td(st.r,st.c);if(!r||!e||isRO(r,c)||G.editing)return;
+  let inp;const sheet=G;
+  if(c.type==='select'){inp=document.createElement('select');opts(c,r).forEach(o=>{const x=new Option(o[1],o[0]);inp.add(x);});inp.value=String(r[c.k]??'');}
+  else{inp=document.createElement('input');const f=r._f&&r._f[c.k];inp.value=initial!==undefined?initial:f?showFormula(f):(gVal(r,st.c)??'');if(c.type==='date')inp.type='date';if(c.list){inp.setAttribute('list','gdl');let d=$('gdl');if(d)d.remove();d=document.createElement('datalist');d.id='gdl';c.list.forEach(v=>d.appendChild(new Option(v)));document.body.appendChild(d);}}
+  e.classList.add('edit');e.textContent='';e.appendChild(inp);G.editing=true;inp.focus();if(inp.select&&initial===undefined&&c.type!=='select')inp.select();
+  let done=false;const before=String(inp.value);
+  const finish=(ok,dr=0,dc=0)=>{if(done||G!==sheet)return;done=true;G.editing=false;if(ok&&(String(inp.value)!==before||initial!==undefined))gSet(st.r,st.c,inp.value);gDone();if(dr||dc){$('gw').focus();gStep(dr,dc);}};
+  inp.onkeydown=ev=>{ev.stopPropagation();if(ev.key==='Enter'){ev.preventDefault();if(!G.fixed&&!G.st.q&&st.r===gAll().length-1){done=true;G.editing=false;gSet(st.r,st.c,inp.value);G.add(null);gDone();$('gw').focus();gStep(1,0);}else{finish(true,ev.shiftKey?-1:1,0);}}else if(ev.key==='Tab'){ev.preventDefault();finish(true,0,ev.shiftKey?-1:1);}else if(ev.key==='Escape'){finish(false);$('gw').focus();}};
+  inp.onblur=()=>finish(true);
+  inp.onpaste=ev=>{const t=ev.clipboardData.getData('text/plain');if(!/[\t\n]/.test(t.trim()))return;ev.preventDefault();ev.stopPropagation();done=true;G.editing=false;gDraw();$('gw').focus();gPaste(t);};
+  if(c.type==='select')inp.onchange=()=>{finish(true);$('gw').focus();};
+}
+function gAdd(){G.st.q='';$('gq').value='';G.add(null);gDone();const n=gAll().length-1;$('gw').focus();gSelect(n,G.firstCol||0);}
+function gInsert(){const r=gAll()[G.st.r];G.add(r||null);gDone();$('gw').focus();gSelect(Math.min(gAll().length-1,r?G.st.r+1:0),G.st.c);}
+function gSelectedRows(){const g=rng(),v=new Set(gView().map(x=>x.i));return gAll().filter((r,i)=>i>=g.r1&&i<=g.r2&&v.has(i));}
+function gDup(){gSelectedRows().reverse().forEach(r=>{const n=JSON.parse(JSON.stringify(r));n.id=newId();if(n._f)delete n._f;const a=DB[G.coll];a.splice(a.indexOf(r)+1,0,n);});gDone();}
+function gDelete(){const rows=gSelectedRows();if(!rows.length||!confirm(L(rows.length+'টি সারি মুছবেন? রিসাইকেল বিনে যাবে।','Delete '+rows.length+' row(s)? They go to the Recycle Bin.')))return;rows.forEach(r=>remove(G.coll,r));G.st.r=G.st.r2=Math.max(0,rng().r1-1);gDone();}
+function remove(coll,r){const entry={id:newId(),coll,data:r,deletedAt:new Date().toLocaleString()};if(coll==='boq'){entry.children=DB.meas.filter(m=>m.boqId===r.id);DB.meas=DB.meas.filter(m=>m.boqId!==r.id);}DB[coll]=DB[coll].filter(x=>x!==r);DB.recycle.push(entry);if(coll==='projects'&&DB.activeProject===r.id){DB.activeProject=0;render();}}
+function gMove(d){const rows=gAll(),a=rows[G.st.r],b=rows[G.st.r+d];if(!a||!b)return;const arr=DB[G.coll],i=arr.indexOf(a),j=arr.indexOf(b);[arr[i],arr[j]]=[arr[j],arr[i]];G.st.r+=d;G.st.r2=G.st.r;gDone();}
+function gFill(){const g=rng(),v=gView().map(x=>x.i).filter(i=>i>=g.r1&&i<=g.r2);if(v.length<2)return toast(L('Shift চেপে একাধিক সারি বাছুন','Select several rows first'));for(let c=g.c1;c<=g.c2;c++){const src=gAll()[v[0]],col=G.cols[c];v.slice(1).forEach(i=>gSet(i,c,col.type==='select'||col.type!=='num'?String(gVal(src,c)??''):String(gVal(src,c)??0)));}gDone();}
+function gTSV(){const g=rng(),v=gView().map(x=>x.i).filter(i=>i>=g.r1&&i<=g.r2);return v.map(i=>{const r=gAll()[i],o=[];for(let c=g.c1;c<=g.c2;c++)o.push(G.cols[c].type==='num'?String(gVal(r,c)??''):gText(r,c).replace(/[\t\n]/g,' '));return o.join('\t');}).join('\n');}
+function gCopy(){const t=gTSV();(navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>toast(L('কপি হয়েছে','Copied')),()=>toast('Ctrl+C'));}
+function gPaste(text){
+  const lines=text.replace(/\r/g,'').replace(/\n$/,'').split('\n').map(l=>l.split('\t'));const g=rng();let skipped=0;
+  lines.forEach((cells,n)=>{let view=gView().map(x=>x.i),p=view.indexOf(g.r1)+n;if(p>=view.length){if(G.fixed||G.st.q)return;G.add(null);view=gView().map(x=>x.i);}const i=view[p];cells.forEach((v,k)=>{const j=g.c1+k;if(j<G.cols.length&&!gSet(i,j,v)&&v.trim()!=='')skipped++;});});
+  gDone();toast(L('পেস্ট হয়েছে','Pasted')+(skipped?` (${skipped} ${L('ঘর বাদ','cells skipped')})`:''));
+}
+const gridFocused=()=>G&&$('gw')&&(document.activeElement===$('gw'));
+document.addEventListener('mousedown',e=>{if(!G||!$('gw')||!$('gw').contains(e.target)||e.target.closest('.edit'))return;const c=e.target.closest('td[data-r]'),h=e.target.closest('th[data-row]');if(!c&&!h)return;e.preventDefault();if(document.activeElement&&document.activeElement!==$('gw'))document.activeElement.blur();
+  const w=$('gw');w.focus({preventScroll:true});
+  if(h){G.st.r=+h.dataset.row;G.st.c=0;if(!e.shiftKey)G.st.r2=G.st.r;G.st.c2=G.cols.length-1;gPaint();return;}
+  const cell=$('gw').querySelector(`td[data-r="${c.dataset.r}"][data-c="${c.dataset.c}"]`);if(!cell)return;
+  const r=+cell.dataset.r,k=+cell.dataset.c,again=!e.shiftKey&&G.st.r===r&&G.st.c===k&&G.st.r2===r&&G.st.c2===k&&cell.classList.contains('cur');
+  if(again){gEdit();return;}
+  if(e.shiftKey){G.st.r2=r;G.st.c2=k;gPaint();}else{gSelect(r,k);G.drag=true;}});
+document.addEventListener('mouseover',e=>{if(!G||!G.drag)return;const c=e.target.closest('td[data-r]');if(c){G.st.r2=+c.dataset.r;G.st.c2=+c.dataset.c;gPaint();}});
+document.addEventListener('mouseup',()=>{if(G)G.drag=false;});
+document.addEventListener('keydown',e=>{
+  if(!gridFocused())return;const k=e.key,ctrl=e.ctrlKey||e.metaKey;
+  const mv={ArrowUp:[-1,0],ArrowDown:[1,0],ArrowLeft:[0,-1],ArrowRight:[0,1],PageUp:[-15,0],PageDown:[15,0]}[k];
+  if(mv){e.preventDefault();if(e.shiftKey){const s=G.st,a=[s.r,s.c];s.r=s.r2;s.c=s.c2;const v=gView().map(x=>x.i);const p=Math.max(0,Math.min(v.length-1,v.indexOf(s.r)+mv[0]));s.r2=v[p];s.c2=Math.max(0,Math.min(G.cols.length-1,s.c+mv[1]));s.r=a[0];s.c=a[1];gPaint();}else gStep(...mv);return;}
+  if(k==='Tab'){e.preventDefault();gStep(0,e.shiftKey?-1:1);return;}
+  if(k==='Enter'||k==='F2'){e.preventDefault();gEdit();return;}
+  if(k==='Delete'||k==='Backspace'){e.preventDefault();const g=rng();gView().filter(x=>x.i>=g.r1&&x.i<=g.r2).forEach(x=>{for(let c=g.c1;c<=g.c2;c++)if(G.cols[c].type!=='select')gSet(x.i,c,'');});gDone();return;}
+  if(ctrl){const l=k.toLowerCase();if(l==='z'){e.preventDefault();e.shiftKey?redo():undo();$('gw')&&$('gw').focus();}else if(l==='y'){e.preventDefault();redo();$('gw')&&$('gw').focus();}else if(l==='d'){e.preventDefault();gFill();}else if(l==='a'){e.preventDefault();const v=gView();if(v.length){Object.assign(G.st,{r:v[0].i,c:0,r2:v[v.length-1].i,c2:G.cols.length-1});gPaint();}}return;}
+  if(k.length===1&&!e.altKey){const c=G.cols[G.st.c];e.preventDefault();gEdit(c.type==='select'||c.type==='date'?undefined:k);}
+});
+document.addEventListener('copy',e=>{if(!gridFocused())return;e.preventDefault();e.clipboardData.setData('text/plain',gTSV());});
+document.addEventListener('cut',e=>{if(!gridFocused())return;e.preventDefault();e.clipboardData.setData('text/plain',gTSV());const g=rng();gView().filter(x=>x.i>=g.r1&&x.i<=g.r2).forEach(x=>{for(let c=g.c1;c<=g.c2;c++)if(G.cols[c].type!=='select')gSet(x.i,c,'');});gDone();});
+document.addEventListener('paste',e=>{if(!gridFocused())return;e.preventDefault();const t=e.clipboardData.getData('text/plain');if(t)gPaste(t);});
+
+/* ---------- real .xlsx writer / reader, no libraries ---------- */
+const CRC=(()=>{const t=[];for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0;}return t;})();
+const crc32=b=>{let c=0xFFFFFFFF;for(const x of b)c=CRC[(c^x)&255]^(c>>>8);return (c^0xFFFFFFFF)>>>0;};
+function zip(files){
+  const enc=new TextEncoder(),parts=[],central=[];let off=0;
+  const le=(...a)=>{const o=[];a.forEach(([v,n])=>{for(let i=0;i<n;i++)o.push((v>>>(8*i))&255);});return new Uint8Array(o);};
+  files.forEach(([name,text])=>{const n=enc.encode(name),d=enc.encode(text),c=crc32(d);
+    const head=le([0x04034b50,4],[20,2],[0x800,2],[0,2],[0,2],[33,2],[c,4],[d.length,4],[d.length,4],[n.length,2],[0,2]);
+    central.push(le([0x02014b50,4],[20,2],[20,2],[0x800,2],[0,2],[0,2],[33,2],[c,4],[d.length,4],[d.length,4],[n.length,2],[0,2],[0,2],[0,2],[0,2],[0,4],[off,4]),n);
+    parts.push(head,n,d);off+=head.length+n.length+d.length;});
+  const size=central.reduce((s,a)=>s+a.length,0);
+  return new Blob([...parts,...central,le([0x06054b50,4],[0,2],[0,2],[files.length,2],[files.length,2],[size,4],[off,4],[0,2])],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
+}
+const xml=s=>String(s??'').replace(/[\x00-\x08\x0b\x0c\x0e-\x1f]/g,'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+/* sheet: {name, widths, rows:[[cell]]}; cell: string | number | {v,f,s} ; s: 1 header, 2 bold, 3 money, 4 bold money, 5 wrap */
+function xlsxBlob(sheets){
+  const cellXML=(c,ref)=>{if(c===null||c===undefined||c==='')return '';const o=typeof c==='object'?c:{v:c},s=o.s!==undefined?o.s:typeof o.v==='number'?3:0;
+    if(o.f)return `<c r="${ref}" s="${s}"><f>${xml(o.f)}</f><v>${num(o.v)}</v></c>`;
+    if(typeof o.v==='number')return `<c r="${ref}" s="${s}"><v>${num(o.v)}</v></c>`;
+    return `<c r="${ref}" s="${s}" t="inlineStr"><is><t xml:space="preserve">${xml(o.v)}</t></is></c>`;};
+  const ws=s=>`<?xml version="1.0" encoding="UTF-8"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><cols>${s.widths.map((w,i)=>`<col min="${i+1}" max="${i+1}" width="${w}" customWidth="1"/>`).join('')}</cols><sheetData>${s.rows.map((r,i)=>`<row r="${i+1}">${r.map((c,j)=>cellXML(c,colName(j)+(i+1))).join('')}</row>`).join('')}</sheetData><pageMargins left="0.4" right="0.4" top="0.5" bottom="0.5" header="0.2" footer="0.2"/><pageSetup paperSize="9" orientation="landscape" fitToHeight="0"/></worksheet>`;
+  const NS='http://schemas.openxmlformats.org',R=NS+'/officeDocument/2006/relationships';
+  const border='<border><left style="thin"/><right style="thin"/><top style="thin"/><bottom style="thin"/></border>';
+  const xf=(font,fill,fmtId,wrap)=>`<xf numFmtId="${fmtId}" fontId="${font}" fillId="${fill}" borderId="1" applyNumberFormat="1" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment vertical="top"${wrap?' wrapText="1"':''}/></xf>`;
+  const styles=`<?xml version="1.0" encoding="UTF-8"?><styleSheet xmlns="${NS}/spreadsheetml/2006/main"><fonts count="2"><font><sz val="10"/><name val="Calibri"/></font><font><b/><sz val="10"/><name val="Calibri"/></font></fonts><fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FFD9E2F3"/></patternFill></fill></fills><borders count="2"><border/>${border}</borders><cellStyleXfs count="1"><xf/></cellStyleXfs><cellXfs count="6">${xf(0,0,0)}${xf(1,2,0,1)}${xf(1,0,0)}${xf(0,0,4)}${xf(1,2,4)}${xf(0,0,0,1)}</cellXfs></styleSheet>`;
+  const files=[['[Content_Types].xml',`<?xml version="1.0" encoding="UTF-8"?><Types xmlns="${NS}/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>${sheets.map((s,i)=>`<Override PartName="/xl/worksheets/sheet${i+1}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`).join('')}</Types>`],
+  ['_rels/.rels',`<?xml version="1.0" encoding="UTF-8"?><Relationships xmlns="${NS}/package/2006/relationships"><Relationship Id="rId1" Type="${R}/officeDocument" Target="xl/workbook.xml"/></Relationships>`],
+  ['xl/workbook.xml',`<?xml version="1.0" encoding="UTF-8"?><workbook xmlns="${NS}/spreadsheetml/2006/main" xmlns:r="${R}"><sheets>${sheets.map((s,i)=>`<sheet name="${xml(s.name.replace(/[\\\/?*\[\]:]/g,' ').slice(0,31))}" sheetId="${i+1}" r:id="rId${i+1}"/>`).join('')}</sheets><calcPr fullCalcOnLoad="1"/></workbook>`],
+  ['xl/_rels/workbook.xml.rels',`<?xml version="1.0" encoding="UTF-8"?><Relationships xmlns="${NS}/package/2006/relationships">${sheets.map((s,i)=>`<Relationship Id="rId${i+1}" Type="${R}/worksheet" Target="worksheets/sheet${i+1}.xml"/>`).join('')}<Relationship Id="rId${sheets.length+1}" Type="${R}/styles" Target="styles.xml"/></Relationships>`],
+  ['xl/styles.xml',styles],...sheets.map((s,i)=>[`xl/worksheets/sheet${i+1}.xml`,ws(s)])];
+  return zip(files);
+}
+async function unzip(buf){
+  const v=new DataView(buf),u=new Uint8Array(buf);let e=u.length-22;while(e>=0&&v.getUint32(e,true)!==0x06054b50)e--;if(e<0)throw 0;
+  let p=v.getUint32(e+16,true);const n=v.getUint16(e+10,true),out={},dec=new TextDecoder();let total=0;
+  for(let i=0;i<n;i++){const method=v.getUint16(p+10,true),size=v.getUint32(p+20,true),usize=v.getUint32(p+24,true),nl=v.getUint16(p+28,true),xl=v.getUint16(p+30,true),cl=v.getUint16(p+32,true),at=v.getUint32(p+42,true),name=dec.decode(u.subarray(p+46,p+46+nl));p+=46+nl+xl+cl;
+    if(!/\.(xml|rels)$/.test(name))continue;total+=usize;if(total>40e6)throw 0;
+    const start=at+30+v.getUint16(at+26,true)+v.getUint16(at+28,true),data=u.subarray(start,start+size);
+    out[name]=method===0?dec.decode(data):await new Response(new Blob([data]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).text();}
+  return out;
+}
+async function readXlsx(buf){
+  const f=await unzip(buf),doc=s=>new DOMParser().parseFromString(s,'application/xml'),tags=(d,t)=>[...d.getElementsByTagName(t)];
+  const shared=f['xl/sharedStrings.xml']?tags(doc(f['xl/sharedStrings.xml']),'si').map(si=>tags(si,'t').map(t=>t.textContent).join('')):[];
+  return Object.keys(f).filter(n=>/^xl\/worksheets\/[^/]+\.xml$/.test(n)).sort((a,b)=>a.localeCompare(b,undefined,{numeric:true})).map(n=>{const rows=[];tags(doc(f[n]),'row').forEach(r=>{const o=[];tags(r,'c').forEach(c=>{const ref=c.getAttribute('r'),j=ref?colIndex(ref.replace(/\d+/g,'')):o.length,t=c.getAttribute('t'),v=tags(c,'v')[0];o[j]=t==='s'?shared[+(v&&v.textContent)]||'':t==='inlineStr'?tags(c,'t').map(x=>x.textContent).join(''):v?v.textContent:'';});rows.push(o);});return rows;});
+}
+function readCSV(t){const rows=[[]];let cur='',q=false;const sep=t.split('\n')[0].includes('\t')?'\t':',';for(let i=0;i<t.length;i++){const c=t[i];if(q){if(c==='"'){if(t[i+1]==='"'){cur+='"';i++;}else q=false;}else cur+=c;}else if(c==='"')q=true;else if(c===sep){rows.at(-1).push(cur);cur='';}else if(c==='\n'){rows.at(-1).push(cur);cur='';rows.push([]);}else if(c!=='\r')cur+=c;}rows.at(-1).push(cur);return rows;}
+function download(name,data,type){const a=document.createElement('a');a.href=URL.createObjectURL(data instanceof Blob?data:new Blob([data],{type}));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000);}
+const fileName=s=>s.replace(/[^\p{L}\p{M}\p{N} ._-]+/gu,' ').trim().replace(/\s+/g,'_')||'sheet';
+function sheetData(){const rows=gView().map(x=>x.r);return [G.cols.map(c=>c.label),...rows.map(r=>G.cols.map((c,j)=>c.type==='num'||(c.type==='calc'&&typeof gVal(r,j)==='number')?num(gVal(r,j)):gText(r,j)))];}
+function exportSheet(){const d=sheetData();download(fileName(G.key)+'.xlsx',xlsxBlob([{name:G.key,widths:G.cols.map(c=>Math.round(c.w/7)),rows:[d[0].map(v=>({v,s:1})),...d.slice(1)]}]));}
+function exportCSV(){const cell=v=>{let s=String(v);if(typeof v!=='number'&&/^[=+\-@]/.test(s))s="'"+s;return '"'+s.replace(/"/g,'""')+'"';};download(fileName(G.key)+'.csv','﻿'+sheetData().map(r=>r.map(cell).join(',')).join('\r\n'),'text/csv');}
+/* full BOQ workbook: Abstract + BOQ + Measurement + BBS, with live formulas */
+function exportWorkbook(){
+  const items=sortedBoq(list('boq'));if(!items.length)return toast(L('BOQ খালি','BOQ is empty'));
+  const nos=itemNos(),p=project(DB.activeProject),key=b=>(DB.activeProject?'':'P'+(DB.projects.findIndex(x=>x.id===b.projectId)+1)+' ')+nos[b.id];
+  const head=a=>a.map(v=>({v,s:1})),title=t=>[[{v:DB.company||'',s:2}],[{v:t,s:2}],[{v:p?`${p.name} | ${p.client||''} | ${p.location||''}`:'All projects',s:0}],[]];
+  const meas=title('MEASUREMENT SHEET');meas.push(head(['Item No','Description','Location / Part','Unit','Nos','L','W','H','Deduction','Quantity']));
+  items.forEach(b=>DB.meas.filter(m=>m.boqId===b.id).forEach(m=>{const n=meas.length+1,dims=[['F',m.l],['G',m.w],['H',m.h]].filter(d=>num(d[1])!==0).map(d=>d[0]+n);const f=(dims.length||num(m.nos))?['E'+n,...dims].join('*')+'-I'+n:'0';meas.push([key(b),{v:b.desc,s:5},m.desc||'',b.unit,num(m.nos),num(m.l),num(m.w),num(m.h),num(m.ded),{v:measQty(m),f}]);}));
+  const boq=title('BILL OF QUANTITIES (BOQ)');boq.push(head(['Item No','SoR Code','Description of Item','Unit','Quantity','Rate (Tk)','Amount (Tk)','Rate in words']));
+  const partRows={};let last='',start=0,subs=[];
+  const closeSec=()=>{if(!start)return;const n=boq.length+1,v=subs.reduce((s,x)=>s+x,0);boq.push(['','',{v:'Sub-total',s:2},'','','',{v,f:`SUM(G${start}:G${n-1})`,s:4}]);partRows[last.split('|')[1]].push(['G'+n,v]);start=0;subs=[];};
+  items.forEach(b=>{const k=(b.projectId||0)+'|'+b.part+'|'+b.section;if(k!==last){closeSec();last=k;partRows[b.part]=partRows[b.part]||[];boq.push([{v:b.part,s:2},'',{v:(DB.activeProject?'':projName(b.projectId)+' — ')+PARTS[b.part][1]+' : '+b.section,s:2}]);start=boq.length+1;}
+    const n=boq.length+1,q=boqQty(b),measured=b.src!=='bbs'&&hasMeas(b);
+    boq.push([key(b),b.code||'',{v:b.desc,s:5},b.unit,measured?{v:q,f:`SUMIF(Measurement!$A:$A,A${n},Measurement!$J:$J)`}:q,num(b.rate),{v:q*num(b.rate),f:`E${n}*F${n}`},{v:words(b.rate),s:5}]);subs.push(q*num(b.rate));});
+  closeSec();
+  const abs=title('ABSTRACT OF COST');abs.push(head(['Part','Description','Amount (Tk)']));const first=abs.length+1;
+  Object.keys(PARTS).filter(k=>partRows[k]).forEach(k=>abs.push([k,PARTS[k][1],{v:partRows[k].reduce((s,x)=>s+x[1],0),f:partRows[k].map(x=>'BOQ!'+x[0]).join('+')}]));
+  const t=totals(),s=DB.settings,boqSum=items.reduce((a,b)=>a+boqAmt(b),0),extra=t.direct-boqSum;
+  if(Math.abs(extra)>0.005)abs.push(['','Other costs (unlinked steel / labour / equipment)',extra]);
+  const row=(label,v,f)=>{abs.push(['',{v:label,s:2},{v,f,s:4}]);return abs.length;};
+  const d=row('Direct Cost',t.direct,`SUM(C${first}:C${abs.length})`);
+  const add=(label,pct,v,base)=>{abs.push(['',`${label} (${num(pct)}%)`,{v,f:`(${base})*${num(pct)}/100`}]);return 'C'+abs.length;};
+  const c=add('Contingency',s.wast,t.cont,'C'+d),o=add('Overhead',s.over,t.over,`C${d}+${c}`),pr=add('Profit',s.profit,t.prof,`C${d}+${c}+${o}`),b=`C${d}+${c}+${o}+${pr}`,va=add('VAT',s.vat,t.vat,b),tx=add('Tax',s.tax,t.tax,b);
+  row('GRAND TOTAL',t.grand,`${b}+${va}+${tx}`);abs.push(['',{v:'In words: '+words(t.grand),s:5}]);abs.push([]);abs.push(['',DB.sign.join('          |          ')]);
+  const bbs=title('BAR BENDING SCHEDULE');bbs.push(head(['Member','Dia (mm)','Nos','Cutting length','Unit','Weight (kg)']));const bf=bbs.length+1;
+  list('bbs').forEach(r=>{const n=bbs.length+1;bbs.push([r.member||'',num(r.dia),num(r.nos),num(r.len),r.sys,{v:bbsKg(r),f:`B${n}^2/162*D${n}*C${n}*IF(E${n}="ft",0.3048,1)`}]);});
+  if(bbs.length>=bf)bbs.push([{v:'Total',s:2},'','','','',{v:sum('bbs',bbsKg),f:`SUM(F${bf}:F${bbs.length})`,s:4}]);
+  download(fileName('BOQ '+(p?p.name:'All'))+'.xlsx',xlsxBlob([{name:'Abstract',widths:[8,55,20],rows:abs},{name:'BOQ',widths:[10,12,60,8,12,12,16,40],rows:boq},{name:'Measurement',widths:[10,48,22,8,8,9,9,9,11,13],rows:meas},{name:'BBS',widths:[24,10,10,16,8,14],rows:bbs}]));
+}
+/* import BOQ from .xlsx / .csv: finds the header row by column names */
+function mapImport(sheets){
+  const H={desc:/desc|বিবরণ|particular|name of (the )?(item|work)/i,unit:/^\s*(unit|একক)/i,qty:/qty|quantity|পরিমাণ/i,rate:/rate(?!.*word)|দর|রেট/i,code:/code|কোড/i,part:/^\s*(part|পার্ট)/i,section:/section|অধ্যায়|সেকশন/i};
+  for(const rows of sheets){for(let h=0;h<Math.min(rows.length,15);h++){const m={};Array.from(rows[h]||[]).forEach((c,j)=>{for(const k in H)if(m[k]===undefined&&H[k].test(String(c||''))){m[k]=j;break;}});
+    if(m.desc===undefined||(m.qty===undefined&&m.rate===undefined))continue;
+    const out=[];rows.slice(h+1).forEach(r=>{const get=k=>String(r[m[k]]??'').trim(),n=k=>num(bnDigits(get(k)).replace(/[,৳]/g,''));const desc=get('desc'),unit=get('unit');if(!desc||(!unit&&!n('qty')&&!n('rate')))return;if(/^(sub-?total|total|মোট)/i.test(desc))return;
+      const part=get('part').toUpperCase()[0],u=UNITS.find(x=>x.toLowerCase()===unit.toLowerCase().replace(/\.$/,''))||unit||'LS';
+      out.push({desc,unit:u,qty:n('qty'),rate:n('rate'),code:get('code'),part:PARTS[part]?part:'A',section:get('section')||'Miscellaneous'});});
+    if(out.length)return out;}}
+  return [];
+}
+async function importBOQ(e){
+  const f=e.target.files[0];e.target.value='';if(!f)return;
+  try{if(f.size>8e6)throw 0;const sheets=/\.xlsx$/i.test(f.name)?await readXlsx(await f.arrayBuffer()):[readCSV((await f.text()).replace(/^﻿/,''))];
+    const items=mapImport(sheets);if(!items.length)return alert(L('Description এবং Quantity/Rate কলাম পাওয়া যায়নি।','No Description plus Quantity/Rate columns found.'));
+    if(!confirm(L(items.length+'টি আইটেম যোগ হবে। চালিয়ে যাবেন?','Add '+items.length+' items?')))return;
+    items.forEach(i=>DB.boq.push({id:newId(),projectId:DB.activeProject,mat:'',src:'manual',...i}));save();
+  }catch(x){alert(L('ফাইলটি পড়া যায়নি (.xlsx বা .csv দিন)।','Could not read the file (.xlsx or .csv).'));}
+}
+
+/* ---------- sheet definitions ---------- */
+function adder(coll,make){return after=>{const n={id:newId(),projectId:DB.activeProject,...make(after)};const a=DB[coll];if(after)a.splice(a.indexOf(after)+1,0,n);else a.push(n);return n;};}
+const projCol=()=>DB.activeProject?[]:[C('projectId',L('প্রজেক্ট','Project'),150,'select',{opts:()=>[[0,'—'],...DB.projects.map(p=>[p.id,p.name||'(no name)'])]})];
+function simple(key,coll,cols,make,o={}){return Sheet({key,coll,rows:()=>o.global?DB[coll]:list(coll),cols:o.global?cols:[...cols,...projCol()],add:adder(coll,make),...o});}
+const fixId=cols=>cols.map(c=>c.k==='projectId'?{...c,onset:r=>{r.projectId=Number(r.projectId);DB.meas.filter(m=>m.boqId===r.id).forEach(m=>m.projectId=r.projectId);}}:c);
+function boqOptions(pid){const n=itemNos();return [[0,'—'],...sortedBoq(DB.boq.filter(b=>pid===undefined||!pid||b.projectId===pid)).map(b=>[b.id,`${n[b.id]} · ${b.desc.slice(0,60)} (${b.unit})`])];}
+const boqById=id=>DB.boq.find(b=>b.id===id);
+
+function boqSheet(){
+  const n=itemNos();
+  const cols=[C('no',L('আইটেম নং','Item No'),72,'calc',{get:r=>itemNos()[r.id]}),
+    C('part',L('পার্ট','Part'),60,'select',{opts:Object.keys(PARTS)}),
+    C('section',L('সেকশন','Section'),150,'text',{list:SECTIONS}),
+    C('code',L('SoR কোড','SoR Code'),80),
+    C('desc',L('কাজের বিবরণ','Description of item'),330,'text',{list:DB.lib.map(l=>l.desc),onset:r=>{const l=DB.lib.find(x=>x.desc===r.desc);if(l){Object.assign(r,{part:l.part,section:l.section,unit:l.unit,mat:l.mat,code:l.code});if(num(l[DB.rateSchedule]))r.rate=num(l[DB.rateSchedule]);}}}),
+    C('unit',L('একক','Unit'),64,'select',{opts:r=>UNITS.includes(r.unit)?UNITS:[r.unit,...UNITS]}),
+    C('src',L('পরিমাণের উৎস','Qty source'),96,'select',{opts:[['manual',L('হাতে / মাপ','Manual / MB')],['bbs','BBS (kg/MT)']]}),
+    C('qty',L('পরিমাণ','Quantity'),100,'num',{get:r=>boqQty(r),ro:r=>r.src==='bbs'||hasMeas(r),total:false}),
+    C('rate',L('রেট (৳)','Rate (Tk)'),100,'num'),
+    C('amt',L('টাকা','Amount (Tk)'),130,'calc',{get:r=>boqAmt(r),money:true,total:true}),
+    C('mat',L('মালামাল হিসাবের ধরন','Material type'),150,'select',{opts:Object.entries(MATS).map(([k,v])=>[k,v[0]])}),...projCol()];
+  return simple_boq(fixId(cols));
+}
+function simple_boq(cols){return Sheet({key:'BOQ',coll:'boq',rows:()=>list('boq'),cols,firstCol:4,
+  add:adder('boq',a=>({part:a?a.part:'A',section:a?a.section:'Miscellaneous',code:'',desc:'',unit:isFPS()?'cft':'cum',mat:'',src:'manual',qty:0,rate:0,...(a?{projectId:a.projectId}:{})})),
+  after:()=>{const e=$('boqTotal');if(e)e.innerHTML=boqTotalLine();},
+  tools:`<select onchange="addFromLib(+this.value);this.value=0" style="max-width:230px"><option value="0">📚 ${L('লাইব্রেরি থেকে আইটেম…','Add from library…')}</option>${DB.lib.map(l=>`<option value="${l.id}">${l.part} · ${esc(l.desc.slice(0,70))}</option>`).join('')}</select><button onclick="sortBoq()">⇅ ${L('সেকশন অনুযায়ী সাজান','Sort by section')}</button><button onclick="applyRates()">🏷️ ${DB.rateSchedule} ${L('রেট বসান','rates')}</button><button onclick="$('imp').click()">⬆ Import</button><input id="imp" type="file" accept=".xlsx,.csv" style="display:none" onchange="importBOQ(event)"><button class="pri" onclick="exportWorkbook()">⬇ ${L('পূর্ণ BOQ Excel','Full BOQ Excel')}</button>`});}
+const boqTotalLine=()=>{const t=totals();return `<b>${L('সর্বমোট','Grand total')}: ৳ ${money(t.grand)}</b><div class="small">${words(t.grand)}</div>`;};
+function addFromLib(id){const l=DB.lib.find(x=>x.id===id);if(!l)return;DB.boq.push({id:newId(),projectId:DB.activeProject,part:l.part,section:l.section,code:l.code,desc:l.desc,unit:l.unit,mat:l.mat,src:l.section==='Reinforcement'?'bbs':'manual',qty:0,rate:num(l[DB.rateSchedule])});G.st.q='';save();gSelect(gAll().length-1,7);$('gw').focus();}
+function sortBoq(){DB.boq=sortedBoq(DB.boq);save();}
+function applyRates(){let k=0;const todo=list('boq').map(b=>({b,l:DB.lib.find(x=>x.desc===b.desc&&x.unit===b.unit)})).filter(x=>x.l&&num(x.l[DB.rateSchedule]));if(!todo.length)return toast(L('মিল পাওয়া যায়নি বা লাইব্রেরিতে রেট ০','No matching library rate'));if(!confirm(L(todo.length+'টি আইটেমের রেট বদলাবে। ঠিক আছে?','Replace rates of '+todo.length+' items?')))return;todo.forEach(x=>{x.b.rate=num(x.l[DB.rateSchedule]);if(x.b._f)delete x.b._f.rate;k++;});save();toast(k+' ✔');}
+
+function measSheet(){
+  const cols=[C('boqId',L('BOQ আইটেম','BOQ item'),330,'select',{opts:r=>boqOptions(r.projectId),onset:r=>{r.boqId=Number(r.boqId);const b=boqById(r.boqId);if(b)r.projectId=b.projectId;}}),
+    C('desc',L('অবস্থান / বিবরণ','Location / detail'),180),C('unit',L('একক','Unit'),54,'calc',{get:r=>(boqById(r.boqId)||{}).unit||''}),
+    C('nos','Nos',64,'num'),C('l','L',76,'num'),C('w','W',76,'num'),C('h','H',76,'num'),C('ded',L('বাদ','Deduct'),76,'num'),
+    C('q',L('পরিমাণ','Quantity'),110,'calc',{get:r=>measQty(r)})];
+  return Sheet({key:'Measurement',coll:'meas',rows:()=>list('meas'),cols,add:adder('meas',a=>{const b=a?boqById(a.boqId):list('boq')[0];return {boqId:b?b.id:0,projectId:b?b.projectId:DB.activeProject,desc:'',nos:1,l:0,w:0,h:0,ded:0};})});
+}
+const bbsSummary=()=>{const g={};list('bbs').forEach(r=>g[r.dia]=(g[r.dia]||0)+bbsKg(r));const k=Object.keys(g).sort((a,b)=>a-b),t=k.reduce((s,d)=>s+g[d],0);return k.length?`<table><tr><th>Dia</th><th class="num">kg</th><th class="num">MT</th></tr>${k.map(d=>`<tr><td>${num(d)} mm</td><td class="num">${f2(g[d])}</td><td class="num">${(g[d]/1000).toFixed(3)}</td></tr>`).join('')}<tr class="total"><td>${L('মোট','Total')}</td><td class="num">${f2(t)}</td><td class="num">${(t/1000).toFixed(3)}</td></tr></table>`:'';};
+const bbsSheet=()=>simple('BBS','bbs',fixId([C('member',L('মেম্বার','Member'),180),C('dia','Dia (mm)',80,'select',{opts:[8,10,12,16,20,22,25,28,32],onset:r=>r.dia=Number(r.dia)}),C('nos','Nos',80,'num'),C('len',L('কাটিং লেংথ','Cut length'),110,'num'),C('sys',L('একক','Unit'),60,'select',{opts:['m','ft']}),C('kg',L('ওজন (kg)','Weight (kg)'),120,'calc',{get:r=>bbsKg(r),total:true}),C('rate',L('রেট/kg','Rate/kg'),90,'num'),C('amt',L('টাকা','Amount'),120,'calc',{get:r=>bbsKg(r)*num(r.rate),money:true,total:true})]),()=>({member:'',dia:16,nos:1,len:0,sys:isFPS()?'ft':'m',rate:0}),{after:()=>$('bbsSum').innerHTML=bbsSummary()});
+const libSheet=()=>Sheet({key:'Item and Rate Library',coll:'lib',rows:()=>DB.lib,firstCol:3,cols:[C('part',L('পার্ট','Part'),56,'select',{opts:Object.keys(PARTS)}),C('section',L('সেকশন','Section'),150,'text',{list:SECTIONS}),C('code','SoR Code',80),C('desc',L('বিবরণ','Description'),380),C('unit',L('একক','Unit'),64,'select',{opts:UNITS}),...SCHEDS.map(s=>C(s,s+' ৳',90,'num')),C('mat',L('মালামাল ধরন','Material type'),150,'select',{opts:Object.entries(MATS).map(([k,v])=>[k,v[0]])})],add:adder('lib',a=>({part:a?a.part:'A',section:a?a.section:'Miscellaneous',code:'',desc:'',unit:'cum',mat:'',PWD:0,LGED:0,RHD:0,Custom:0}))});
+
+/* ---------- running bill (IPC) ---------- */
+const billsOf=pid=>DB.bills.filter(b=>b.projectId===pid);
+const qtyIn=(bill,bid)=>num(((DB.billQty[bill]||{})[bid]||{}).now);
+function prevQty(bill,bid){const all=billsOf(bill.projectId),i=all.indexOf(bill);return all.slice(0,i).reduce((s,x)=>s+qtyIn(x.id,bid),0);}
+function billTotals(bill){const items=DB.boq.filter(b=>b.projectId===bill.projectId),gross=items.reduce((s,b)=>s+qtyIn(bill.id,b.id)*num(b.rate),0);const ded=[['Security / Retention',bill.retention],['VDS (VAT deducted at source)',bill.vds],['TDS (Tax deducted at source)',bill.tds]].map(d=>[`${d[0]} (${num(d[1])}%)`,gross*num(d[1])/100]);ded.push([L('অগ্রিম সমন্বয়','Advance adjustment'),num(bill.advance)],[L('অন্যান্য কর্তন','Other deduction'),num(bill.other)]);return {gross,ded,net:gross-ded.reduce((s,d)=>s+d[1],0)};}
+function billSummary(){const bill=DB.bills.find(b=>b.id===curBill);if(!bill)return '';const t=billTotals(bill);const over=DB.boq.filter(b=>b.projectId===bill.projectId&&prevQty(bill,b.id)+qtyIn(bill.id,b.id)>boqQty(b)+1e-6);
+  return `${over.length?`<p class="alert">⚠ ${over.length} ${L('টি আইটেমে BOQ পরিমাণের বেশি বিল ধরা হয়েছে।','item(s) billed above BOQ quantity.')}</p>`:''}<table><tr><td>${L('এই বিলের মোট কাজ','Gross value of this bill')}</td><td class="num">${money(t.gross)}</td></tr>${t.ded.map(d=>`<tr><td>− ${d[0]}</td><td class="num">${money(d[1])}</td></tr>`).join('')}<tr class="total"><td>${L('নিট প্রদেয়','Net payable')}</td><td class="num">৳ ${money(t.net)}</td></tr></table><p class="small">${words(t.net)}</p>`;}
+function addBill(){if(!DB.activeProject)return;const n=billsOf(DB.activeProject),last=n.at(-1);const b={id:newId(),projectId:DB.activeProject,no:'RA Bill-'+(n.length+1),date:today(),retention:last?last.retention:0,vds:last?last.vds:0,tds:last?last.tds:0,advance:0,other:0};DB.bills.push(b);curBill=b.id;save();}
+function delBill(){const b=DB.bills.find(x=>x.id===curBill);if(!b||!confirm(L('এই বিল মুছবেন?','Delete this bill?')))return;const e={id:newId(),coll:'bills',data:b,qty:DB.billQty[b.id]||{},deletedAt:new Date().toLocaleString()};DB.recycle.push(e);DB.bills=DB.bills.filter(x=>x!==b);delete DB.billQty[b.id];save();}
+function setBill(k,v){const b=DB.bills.find(x=>x.id===curBill);b[k]=['no','date'].includes(k)?v:num(v);save();}
+function billRows(bill){const n=itemNos();return sortedBoq(DB.boq.filter(b=>b.projectId===bill.projectId)).map(b=>{const q=()=>{const o=DB.billQty[bill.id]||(DB.billQty[bill.id]={});return o[b.id]||(o[b.id]={});};return {id:b.id,b,no:n[b.id],get now(){return qtyIn(bill.id,b.id);},set now(v){q().now=v;},get _f(){return ((DB.billQty[bill.id]||{})[b.id]||{})._f;},set _f(v){q()._f=v;}};});}
+
+/* ---------- reports ---------- */
+const today=()=>{const d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;};
+function reportHeader(title){const p=project(DB.activeProject);return `<div style="text-align:center"><h2 style="margin:0">${esc(DB.company)}</h2><div class="small">${esc(DB.address)}</div><h3 style="margin:8px 0">${title}</h3><p style="margin:4px 0">${p?`<b>${L('কাজের নাম','Name of work')}:</b> ${esc(p.name)}<br>${L('ক্লায়েন্ট','Client')}: ${esc(p.client)||'—'} • ${L('লোকেশন','Location')}: ${esc(p.location)||'—'}`:L('সব প্রজেক্ট','All projects')}<br>${L('তারিখ','Date')}: ${new Date().toLocaleDateString('en-GB')} • Rate schedule: ${DB.rateSchedule}</p></div>`;}
+const signs=()=>`<div style="display:flex;justify-content:space-between;margin-top:55px;gap:10px;text-align:center">${DB.sign.map(s=>`<span>_______________<br>${esc(s)}</span>`).join('')}</div>`;
+function boqReport(blankRate){
+  const items=sortedBoq(list('boq')),n=itemNos();if(!items.length)return `<p class="small">${L('BOQ খালি','BOQ is empty')}</p>`;
+  let body='',key='',sub=0,tot=0;const close=()=>{if(key)body+=`<tr class="total"><td colspan="5" class="num">Sub-total</td><td class="num">${blankRate?'':money(sub)}</td></tr>`;sub=0;};
+  items.forEach(b=>{const k=(b.projectId||0)+b.part+b.section;if(k!==key){close();key=k;body+=`<tr class="sec"><td>${b.part}</td><td colspan="5">${DB.activeProject?'':esc(projName(b.projectId))+' — '}${PARTS[b.part][1]} : ${esc(b.section)}</td></tr>`;}const a=boqAmt(b);sub+=a;tot+=a;
+    body+=`<tr><td>${n[b.id]}</td><td>${esc(b.desc)}${b.code?`<div class="small">SoR: ${esc(b.code)}</div>`:''}</td><td>${esc(b.unit)}</td><td class="num">${f3(boqQty(b))}</td><td class="num">${blankRate?'':money(b.rate)+`<div class="small" style="white-space:normal;max-width:190px">${words(b.rate)}</div>`}</td><td class="num">${blankRate?'':money(a)}</td></tr>`;});
+  close();
+  return `<div class="scroll"><table class="boqrep"><thead><tr><th>Item No</th><th>Description of Item</th><th>Unit</th><th class="num">Quantity</th><th class="num">Unit Rate (Tk)</th><th class="num">Amount (Tk)</th></tr></thead><tbody>${body}<tr class="total"><td colspan="5" class="num">TOTAL OF BOQ ITEMS</td><td class="num">${blankRate?'':money(tot)}</td></tr></tbody></table></div>${blankRate?'<p>In words: ____________________________________________</p>':`<p><b>In words:</b> ${words(tot)}</p>`}`;
+}
+function abstractTable(){const t=totals(),s=DB.settings,row=(n,v,c='')=>`<tr class="${c}"><td>${n}</td><td class="num">${money(v)}</td></tr>`;
+  return `<table class="boqrep"><tr><th>${L('খাত','Head')}</th><th class="num">${L('টাকা','Amount (Tk)')}</th></tr>${t.cats.map(c=>row(c[0],c[1])).join('')}${row(L('সরাসরি খরচ','Direct cost'),t.direct,'total')}${[[L('কন্টিনজেন্সি','Contingency'),s.wast,t.cont],[L('ওভারহেড','Overhead'),s.over,t.over],[L('প্রফিট','Profit'),s.profit,t.prof],['VAT',s.vat,t.vat],[L('আয়কর / ট্যাক্স','Tax'),s.tax,t.tax]].map(x=>row(`${x[0]} (${num(x[1])}%)`,x[2])).join('')}${row(L('সর্বমোট','GRAND TOTAL'),t.grand,'total')}</table><p><b>In words:</b> ${words(t.grand)}</p>`;}
+const area=()=>sum('buildings',b=>num(b.length)*num(b.width)*num(b.floors));
+const perArea=()=>{const a=area()*(isFPS()?SFT:1);return a?fmt(totals().grand/a)+' / '+(isFPS()?'sft':'m²'):'—';};
+function tender(){const k=DB.activeProject;if(!k)return DB.tender;return DB.tenders[k]||Object.assign({},defaults().tender);}
+function saveTender(){const t=Object.assign({},tender());['no','client','date'].forEach(k=>t[k]=$('t_'+k).value);['validity','earnest','discount'].forEach(k=>t[k]=num($('t_'+k).value));if(DB.activeProject)DB.tenders[DB.activeProject]=t;else DB.tender=t;save();toast('✔');}
+function materialTable(){
+  const tot={cement:0,sand:0,agg:0,brick:0,tile:0},rows=[],bad=[],n=itemNos();
+  sortedBoq(list('boq')).forEach(b=>{const m=matNeed(b);if(!m)return;if(m.bad){bad.push(n[b.id]);return;}for(const k in tot)tot[k]+=m[k];rows.push([b,m]);});
+  const steel=sum('bbs',bbsKg),vol=v=>isFPS()?v*CFT:v,ar=v=>isFPS()?v*SFT:v,vu=isFPS()?'cft':'m³',au=isFPS()?'sft':'m²';
+  const cells=m=>`<td class="num">${f2(m.cement)}</td><td class="num">${f2(vol(m.sand))}</td><td class="num">${f2(vol(m.agg))}</td><td class="num">${(Math.ceil(m.brick-1e-6)||0).toLocaleString('en-IN')}</td><td class="num">${f2(ar(m.tile))}</td>`;
+  return `<div class="kpis">${[[L('সিমেন্ট','Cement'),f2(tot.cement)+' bags'],[L('বালি','Sand'),f2(vol(tot.sand))+' '+vu],[L('খোয়া / পাথর','Aggregate'),f2(vol(tot.agg))+' '+vu],[L('ইট','Bricks'),(Math.ceil(tot.brick-1e-6)||0).toLocaleString('en-IN')],[L('টাইলস','Tiles'),f2(ar(tot.tile))+' '+au],[L('রড (BBS)','Steel (BBS)'),(steel/1000).toFixed(3)+' MT']].map(k=>`<div class="kpi"><span>${k[0]}</span><b>${k[1]}</b></div>`).join('')}</div>
+  <div class="card"><div class="scroll"><table class="boqrep"><tr><th>Item</th><th>${L('বিবরণ','Description')}</th><th class="num">Cement (bag)</th><th class="num">Sand (${vu})</th><th class="num">Aggregate (${vu})</th><th class="num">Brick (nos)</th><th class="num">Tiles (${au})</th></tr>${rows.map(([b,m])=>`<tr><td>${n[b.id]}</td><td>${esc(b.desc)}</td>${cells(m)}</tr>`).join('')||`<tr><td colspan="7">${L('BOQ শিটে "মালামাল হিসাবের ধরন" বাছাই করুন।','Pick a "Material type" in the BOQ sheet.')}</td></tr>`}<tr class="total"><td colspan="2">${L('মোট','Total')}</td>${cells(tot)}</tr></table></div>${bad.length?`<p class="alert">${L('একক মেলেনি বলে বাদ','Skipped, unit does not suit the material type')}: ${bad.join(', ')}</p>`:''}<div class="formula">Concrete dry factor 1.54 • Mortar dry factor 1.33 • 1 bag cement = 1.25 cft • 410 bricks/m³ • 10" mortar ≈ 25% • Tiles +5%. ${L('আনুমানিক হিসাব — সাইটে যাচাই করুন।','Estimates only — verify on site.')}</div></div>`;
+}
+function demo(){
+  if(DB.projects.some(p=>p.name.startsWith('DEMO'))){toast(L('ডেমো আগেই আছে','Demo already added'));return;}
+  const pid=newId();DB.projects.push({id:pid,name:'DEMO - 2 Storied Residential Building',client:'Demo Client',location:'Dhaka',status:'Planning',start:today(),budget:2000000});
+  const add=(desc,rate,qty,meas)=>{const l=seedLib().find(x=>x.desc.startsWith(desc));const b={id:newId(),projectId:pid,part:l.part,section:l.section,code:'',desc:l.desc,unit:l.unit,mat:l.mat,src:l.section==='Reinforcement'?'bbs':'manual',qty,rate};DB.boq.push(b);(meas||[]).forEach(m=>DB.meas.push({id:newId(),projectId:pid,boqId:b.id,desc:m[0],nos:m[1],l:m[2],w:m[3],h:m[4],ded:0}));};
+  add('Earth work in excavation',200,0,[['Footing F1',12,1.8,1.8,1.5]]);add('RCC (1:1.5:3) in footing',11000,0,[['Footing F1',12,1.5,1.5,0.4]]);add('RCC (1:1.5:3) in column',12000,0,[['C1, GF + 1F',24,0.3,0.375,3]]);add('Supply, fabrication',105,0);add('250 mm (10")',8500,0,[['Outer wall',2,30,0.25,3],['Window openings',-8,1.5,0.25,1.2]]);add('12 mm thick',380,420);add('Light / fan point',1800,36);
+  DB.bbs.push({id:newId(),projectId:pid,member:'Column main bar',dia:16,nos:96,len:3.6,sys:'m',rate:0},{id:newId(),projectId:pid,member:'Column ties',dia:10,nos:480,len:1.4,sys:'m',rate:0});
+  DB.activeProject=pid;save();toast(L('ডেমো যোগ হলো — রেটগুলো কাল্পনিক','Demo added — rates are made up'));
+}
+
+const CONV={
+ len:{m:['Meter',1],ft:['Feet',FT],in:['Inch',.0254],mm:['mm',.001],km:['Kilometer',1000]},
+ area:{m2:['m²',1],sft:['sft',1/SFT],dec:[L_('শতাংশ / Decimal'),40.4686],katha:[L_('কাঠা (720 sft)'),720/SFT]},
+ vol:{m3:['m³',1],cft:['cft',1/CFT],l:['Litre',.001],bag:[L_('সিমেন্ট ব্যাগ (1.25 cft)'),1.25/CFT]},
+ wt:{kg:['kg (kgf)',1],t:['Metric ton',1000],lb:['lb (lbf)',1/LB],n:['Newton',1/9.80665]},
+ pr:{ksc:['kg/cm²',98066.5],kpa:['kPa',1000],mpa:['MPa',1e6],psi:['psi',6894.76]}};
+function L_(s){return s;}
+function conv(k,from,v){const base=num(v)*CONV[k][from][1];for(const u in CONV[k])if(u!==from)$(`cv_${k}_${u}`).value=+(base/CONV[k][u][1]).toFixed(4);}
+
+/* ---------- calculators ---------- */
+const lenU=()=>isFPS()?'ft':'m';
+const val=id=>Math.max(0,num($(id).value));
+const lm=id=>val(id)*(isFPS()?FT:1), am=id=>val(id)/(isFPS()?SFT:1);
+const result=(id,lines)=>$(id).innerHTML=`<div class="formula">${lines.join('<br>')}</div>`;
+const bags=m3=>f2(m3*CFT/1.25);
+function calcConcrete(){const v=lm('cl')*lm('cw')*lm('ch')*val('cn')*(1+val('cwast')/100),[c,s,a]=$('cmix').value.split(',').map(Number),dry=v*1.54,p=dry/(c+s+a);
+  result('cres',[`<b>${L('কংক্রিট (অপচয়সহ)','Concrete (incl. wastage)')}: ${dispVol(v)}</b>`,`${L('সিমেন্ট','Cement')}: ${bags(p*c)} ${L('ব্যাগ','bags')}`,`${L('বালি','Sand')}: ${dispVol(p*s)}`,`${L('খোয়া / পাথর','Aggregate')}: ${dispVol(p*a)}`,'<span class="small">Dry factor 1.54 • 1 bag = 1.25 cft</span>']);}
+function calcBrick(){const t=lm('kt'),v=Math.max(0,lm('kl')*lm('kh')-am('ko'))*t,n=Math.ceil(v*val('kb')),mortar=v*0.25*1.33,m=+$('km').value,c=mortar/(1+m);
+  result('kres',[`<b>${L('গাঁথুনি','Masonry')}: ${dispVol(v)}</b>`,`${L('ইট','Bricks')}: ${n.toLocaleString('en-IN')}`,`${L('সিমেন্ট','Cement')}: ${bags(c)} ${L('ব্যাগ','bags')}`,`${L('বালি','Sand')}: ${dispVol(c*m)}`,'<span class="small">Mortar ≈ 25% of masonry volume • Dry factor 1.33</span>']);}
+function calcPlaster(){const a=am('pa'),v=a*val('pt')/1000,m=+$('pm').value,c=v*1.33/(1+m);
+  result('pres',[`<b>${L('প্লাস্টার','Plaster')}: ${dispArea(a)}</b>`,`${L('সিমেন্ট','Cement')}: ${bags(c)} ${L('ব্যাগ','bags')}`,`${L('বালি','Sand')}: ${dispVol(c*m)}`,'<span class="small">Dry factor 1.33</span>']);}
+function calcTile(){const sft=am('ta')*SFT,one=val('tl')*val('tw')/144,n=one?Math.ceil(sft/one*(1+val('tws')/100)-1e-9):0,cov=val('tc'),lit=cov?sft*val('tk')/cov:0;
+  result('tres',[`<b>${L('ক্ষেত্রফল','Area')}: ${dispArea(am('ta'))}</b>`,`${L('টাইলস','Tiles')}: ${n} ${L('টি','nos')}`,`${L('রং','Paint')}: ${f2(lit)} ${L('লিটার','litre')}`]);}
+
+
+const TOOLPAGES={
+calc(){
+  const u=lenU(),inp=(id,l,v=0)=>`<label>${l}<input id="${id}" type="number" step="any" min="0" value="${v}"></label>`;
+  return `<h2>${L('সিভিল ক্যালকুলেটর','Civil Calculators','सिविल कैलकुलेटर')} (${u})</h2>
+  <div class="card"><h3>🧱 ${L('কংক্রিট (সিমেন্ট–বালি–খোয়া)','Concrete (cement–sand–aggregate)')}</h3><div class="grid">${inp('cl',L('দৈর্ঘ্য','Length')+` (${u})`)}${inp('cw',L('প্রস্থ','Width')+` (${u})`)}${inp('ch',L('পুরুত্ব','Thickness')+` (${u})`)}${inp('cn','Nos',1)}<label>${L('মিক্স রেশিও','Mix ratio')}<select id="cmix"><option value="1,1.5,3">1 : 1.5 : 3</option><option value="1,2,4">1 : 2 : 4</option><option value="1,3,6">1 : 3 : 6</option><option value="1,1.25,2.5">1 : 1.25 : 2.5</option></select></label>${inp('cwast',L('অপচয় %','Wastage %'))}</div><button class="btn" onclick="calcConcrete()">${L('হিসাব করুন','Calculate')}</button><div id="cres"></div></div>
+  <div class="card"><h3>🧱 ${L('ইটের গাঁথুনি','Brickwork')}</h3><div class="grid">${inp('kl',L('দৈর্ঘ্য','Length')+` (${u})`)}${inp('kh',L('উচ্চতা','Height')+` (${u})`)}${inp('kt',L('পুরুত্ব','Thickness')+` (${u})`)}${inp('ko',L('দরজা/জানালা বাদ','Openings')+` (${isFPS()?'sft':'m²'})`)}${inp('kb',L('প্রতি m³ ইট','Bricks per m³'),410)}<label>${L('মসলা','Mortar')}<select id="km"><option value="4">1 : 4</option><option value="5">1 : 5</option><option value="6" selected>1 : 6</option></select></label></div><button class="btn" onclick="calcBrick()">${L('হিসাব করুন','Calculate')}</button><div id="kres"></div></div>
+  <div class="card"><h3>🪣 ${L('প্লাস্টার','Plaster')}</h3><div class="grid">${inp('pa',L('ক্ষেত্রফল','Area')+` (${isFPS()?'sft':'m²'})`)}${inp('pt',L('পুরুত্ব (mm)','Thickness (mm)'),12)}<label>${L('মসলা','Mortar')}<select id="pm"><option value="4" selected>1 : 4</option><option value="5">1 : 5</option><option value="6">1 : 6</option></select></label></div><button class="btn" onclick="calcPlaster()">${L('হিসাব করুন','Calculate')}</button><div id="pres"></div></div>
+  <div class="card"><h3>◻️ ${L('টাইলস ও রং','Tiles & Paint')}</h3><div class="grid">${inp('ta',L('ক্ষেত্রফল','Area')+` (${isFPS()?'sft':'m²'})`)}${inp('tl',L('টাইলের দৈর্ঘ্য (inch)','Tile length (inch)'),24)}${inp('tw',L('টাইলের প্রস্থ (inch)','Tile width (inch)'),24)}${inp('tws',L('অপচয় %','Wastage %'),5)}${inp('tc',L('রং কভারেজ (sft/লিটার/কোট)','Paint cover (sft/litre/coat)'),100)}${inp('tk',L('কোট','Coats'),2)}</div><button class="btn" onclick="calcTile()">${L('হিসাব করুন','Calculate')}</button><div id="tres"></div></div>
+  <p class="small">${L('এগুলো আনুমানিক হিসাব। ডিজাইন ড্রয়িং, BNBC ও ইঞ্জিনিয়ারের পরামর্শ অনুযায়ী যাচাই করুন।','These are estimates. Verify against drawings, BNBC and your engineer.')}</p>`;
+},
+converter(){
+  const g=(title,k)=>`<div class="card"><h3>${title}</h3><div class="grid">${Object.entries(CONV[k]).map(([u,x])=>`<label>${x[0]}<input id="cv_${k}_${u}" type="number" step="any" value="0" oninput="conv('${k}','${u}',this.value)"></label>`).join('')}</div></div>`;
+  return `<h2>${L('ইউনিট কনভার্টার','Unit Converter','यूनिट कन्वर्टर')}</h2>${g(L('দৈর্ঘ্য','Length'),'len')}${g(L('ক্ষেত্রফল','Area'),'area')}${g(L('আয়তন','Volume'),'vol')}${g(L('ওজন / বল','Weight / Force'),'wt')}${g(L('চাপ','Pressure'),'pr')}`;
+},
+};
+
+/* ---------- trade estimators ---------- */
+SECTIONS.push('Roofing','Aluminium & Glass','Railing','Formwork');
+const NEWLIB=[
+['A','Earth Work','Earth cutting / excavation in all kinds of soil','cum',''],
+['A','Earth Work','Carted earth filling including carriage and compaction','cum',''],
+['A','Brick Work','75 mm (3") brick work in cement mortar (1:4)','sqm',''],
+['A','Brick Work','375 mm (15") brick work in cement mortar (1:6)','cum','bw10'],
+['A','Formwork','Centering and shuttering for RCC slab including props','sqm',''],
+['A','Aluminium & Glass','Thai aluminium sliding window with glass and accessories','sqm',''],
+['A','Aluminium & Glass','Supplying and fixing glass pane with gasket / sealant','sqm',''],
+['A','Grill & Metal Work','Fabrication and fixing of MS window grill with primer','kg',''],
+['A','Railing','Fabrication and fixing of MS railing with primer','rm',''],
+['A','Railing','Supplying and fixing stainless steel (SS) railing','rm',''],
+['A','Doors & Windows','Supplying and fixing wooden door frame (timber volume)','cum',''],
+['A','Roofing','CI / colour coated corrugated sheet roofing with screws','sqm',''],
+['A','Roofing','Asbestos cement corrugated sheet roofing','sqm',''],
+['A','Roofing','Supplying and fixing ridge cap','rm',''],
+['A','Roofing','MS purlin for sheet roofing','rm',''],
+['C','Wiring & Points','AC / heavy load power point wiring','point',''],
+['C','Panel, DB & Cables','Supplying and laying electrical wire through conduit','rm',''],
+['C','Wiring & Points','Supplying and laying uPVC electrical conduit','rm','']];
+function mergeLib(d){NEWLIB.forEach(n=>{if(!d.lib.some(l=>l.desc===n[2]))d.lib.push({id:newId(),part:n[0],section:n[1],code:'',desc:n[2],unit:n[3],mat:n[4],PWD:0,LGED:0,RHD:0,Custom:0});});d.libVer=2;}
+
+/* internally everything is feet; inputs follow the unit system */
+const tl=()=>isFPS()?'ft':'m';
+const oA=sft=>isFPS()?f2(sft)+' sft':f2(sft/SFT)+' m²';
+const oV=cft=>isFPS()?f2(cft)+' cft':f2(cft/CFT)+' m³';
+const oL=ft=>isFPS()?f2(ft)+' rft':f2(ft*FT)+' m';
+const up=v=>Math.ceil(v-1e-9);
+const bagsOf=cft=>f2(cft/1.25)+' bags';
+/* quantity converted to the unit of the BOQ item */
+const bV=cft=>isFPS()?['cft',cft]:['cum',cft/CFT];
+const bA=sft=>isFPS()?['sft',sft]:['sqm',sft/SFT];
+const bL=ft=>isFPS()?['rft',ft]:['rm',ft*FT];
+const item=(lib,[unit,qty],o={})=>({lib,unit,qty,...o});
+/* field: [key, label bn, label en, kind, default]  kind: L=length, n=number, [..]=choices */
+const MIXM=[[4,'1:4'],[5,'1:5'],[6,'1:6']];
+const SHEET=(w,eff)=>[['bl','ঘরের দৈর্ঘ্য (রিজ বরাবর)','Building length (along ridge)','L',30],['bw','ঘরের প্রস্থ','Building width','L',20],['oh','চারপাশে ঝুল','Overhang','L',1.5],['rise','চালের উচ্চতা (রাইজ)','Roof rise','L',4],['slopes','চালা','Slopes',[[2,'দোচালা / Gable'],[1,'একচালা / Shed']],2],['sl','শিটের দৈর্ঘ্য (ft)','Sheet length (ft)','n',8],['sw','শিটের কার্যকর প্রস্থ (ft)','Effective sheet width (ft)','n',eff],['lap','প্রান্তের ল্যাপ (inch)','End lap (inch)','n',6],['ps','পার্লিন দূরত্ব (ft)','Purlin spacing (ft)','n',w],['screw','প্রতি শিটে স্ক্রু/হুক','Screws per sheet','n',12],['waste','অপচয় %','Wastage %','n',3]];
+function sheetRoof(v,lib){
+  const ridge=v.bl+2*v.oh,run=(v.slopes===2?v.bw/2:v.bw)+v.oh,rise=v.rise,slope=Math.hypot(run,rise),lap=v.lap/12;
+  if(!(v.sw>0)||!(v.sl>lap)||!(v.ps>0))return {error:L('শিট ও পার্লিনের মাপ ঠিক করুন।','Check sheet and purlin sizes.')};
+  const area=ridge*slope*v.slopes,across=up(ridge/v.sw),rows=slope<=v.sl?1:up((slope-lap)/(v.sl-lap)),sheets=up(across*rows*v.slopes*(1+v.waste/100)),pr=up(slope/v.ps)+1,purlin=pr*v.slopes*ridge;
+  return {out:[[L('চালের ঢালু দৈর্ঘ্য','Slope length'),oL(slope)],[L('চালের ক্ষেত্রফল','Roof area'),oA(area)],[L('শিট (সারি × কলাম)','Sheets (rows × columns)'),`${sheets} nos (${rows} × ${across} × ${v.slopes})`],[L('স্ক্রু / হুক','Screws / hooks'),up(sheets*v.screw)+' nos'],[L('রিজ ক্যাপ','Ridge cap'),v.slopes===2?oL(ridge):'—'],[L('পার্লিন','Purlin'),`${pr*v.slopes} ${L('সারি','rows')} = ${oL(purlin)}`]],
+    items:[item(lib,bA(area)),...(v.slopes===2?[item('Supplying and fixing ridge cap',bL(ridge))]:[]),item('MS purlin for sheet roofing',bL(purlin))]};
+}
+const TRADES={
+brick:{icon:'🧱',name:['ইটের কাজ','Brick Work'],fields:[['len','দেয়ালের মোট দৈর্ঘ্য','Total wall length','L',50],['ht','উচ্চতা','Height','L',10],['th','পুরুত্ব','Thickness',[[3,'3"'],[5,'5"'],[10,'10"'],[15,'15"']],10],['open','দরজা-জানালা বাদ (ক্ষেত্রফল)','Openings (area)','A',0],['bL','ইটের দৈর্ঘ্য (inch)','Brick length (inch)','n',9.5],['bW','ইটের প্রস্থ (inch)','Brick width (inch)','n',4.5],['bH','ইটের উচ্চতা (inch)','Brick height (inch)','n',2.75],['joint','মসলার জোড়া (inch)','Mortar joint (inch)','n',0.5],['mix','মসলা','Mortar',MIXM,6],['pl','প্লাস্টার','Plaster',[[0,'না / No'],[1,'এক পাশে / One side'],[2,'দুই পাশে / Both sides']],0],['waste','ইট অপচয় %','Brick wastage %','n',5]],
+ calc(v){const area=Math.max(0,v.len*v.ht-v.open),t={3:3,5:5,10:10,15:15}[v.th]/12,vol=area*t,nom=(v.bL+v.joint)*(v.bW+v.joint)*(v.bH+v.joint)/1728;if(!(nom>0))return {error:'Brick size'};
+  let bricks,solid;if(v.th===3){bricks=area/((v.bL+v.joint)*(v.bW+v.joint)/144);solid=bricks*v.bL*v.bW*v.bH/1728;}else{bricks=vol/nom;solid=bricks*v.bL*v.bW*v.bH/1728;}
+  const dry=Math.max(0,vol-solid)*1.33,c=dry/(1+v.mix),pa=area*v.pl,pdry=pa*(12/304.8)*1.33,pc=pdry/5;
+  const lib={3:'75 mm (3") brick work',5:'125 mm (5") brick work',10:'250 mm (10") brick work',15:'375 mm (15") brick work'}[v.th];
+  return {out:[[L('দেয়ালের ক্ষেত্রফল','Wall area'),oA(area)],[L('গাঁথুনির আয়তন','Masonry volume'),oV(vol)],[L('ইট (অপচয়সহ)','Bricks (with wastage)'),up(bricks*(1+v.waste/100)).toLocaleString('en-IN')+' nos'],[L('গাঁথুনির সিমেন্ট','Mortar cement'),bagsOf(c)],[L('গাঁথুনির বালি','Mortar sand'),oV(c*v.mix)],...(v.pl?[[L('প্লাস্টার (12mm, 1:4)','Plaster (12mm, 1:4)'),oA(pa)],[L('প্লাস্টারের সিমেন্ট / বালি','Plaster cement / sand'),bagsOf(pc)+' / '+oV(pc*4)]]:[])],
+   items:[item(lib,v.th>=10?bV(vol):bA(area)),...(v.pl?[item('12 mm thick cement plaster',bA(pa))]:[])]};}},
+earth:{icon:'⛏️',name:['মাটি কাটা ও ভরাট','Earth Cutting & Filling'],fields:[['cl','কাটা: তলার দৈর্ঘ্য','Cutting: bottom length','L',6],['cw','কাটা: তলার প্রস্থ','Cutting: bottom width','L',6],['cd','কাটার গভীরতা','Cutting depth','L',5],['ss','পাশের ঢাল (গভীরতা ১ এ বাইরে কত)','Side slope (horizontal per 1 depth)','n',0],['cn','গর্তের সংখ্যা','Number of pits','n',12],['fa','ভরাট এলাকার ক্ষেত্রফল','Filling area','A',1000],['fh','ভরাটের গড় উচ্চতা','Average filling height','L',2],['fill','ভরাটের মাটি / বালি','Fill source',[[1,'বাইরে থেকে / Carted'],[2,'বালি ভরাট / Sand']],1],['shr','কম্প্যাকশন বাড়তি %','Compaction allowance %','n',20],['bulk','কাটা মাটি ফুলে যাওয়া %','Bulking of cut soil %','n',25],['truck','ট্রাকের ধারণক্ষমতা (cft)','Truck capacity (cft)','n',200]],
+ calc(v){const A=d=>(v.cl+2*v.ss*d)*(v.cw+2*v.ss*d),cut=v.cd/6*(A(0)+4*A(v.cd/2)+A(v.cd))*v.cn,fill=v.fa*v.fh,loose=fill*(1+v.shr/100);if(!(v.truck>0))return {error:'Truck capacity'};
+  return {out:[[L('মাটি কাটা (ব্যাংক আয়তন)','Cutting (in-situ volume)'),oV(cut)],[L('কাটা মাটি আলগা অবস্থায়','Loose volume of cut soil'),oV(cut*(1+v.bulk/100))],[L('কাটা মাটি সরাতে ট্রাক','Truck trips to remove cut soil'),up(cut*(1+v.bulk/100)/v.truck)+''],[L('ভরাট (কম্প্যাক্ট)','Filling (compacted)'),oV(fill)],[L('আনতে হবে (আলগা)','Material to bring (loose)'),oV(loose)],[L('ভরাটের ট্রাক ট্রিপ','Truck trips for filling'),up(loose/v.truck)+'']],
+   items:[item('Earth cutting / excavation',bV(cut)),item(v.fill===1?'Carted earth filling':'Sand filling in plinth',bV(fill))]};}},
+slab:{icon:'⬜',name:['স্ল্যাব হিসাব','Slab Calculation'],fields:[['l','স্ল্যাবের দৈর্ঘ্য','Slab length','L',20],['w','স্ল্যাবের প্রস্থ','Slab width','L',15],['t','পুরুত্ব (inch)','Thickness (inch)','n',5],['n','সংখ্যা','Nos','n',1],['mix','কংক্রিট মিক্স','Concrete mix',[['c1153','1:1.5:3'],['c124','1:2:4']],'c1153'],['md','ছোট দিকের রড Dia (mm)','Short-way bar dia (mm)',[[8,8],[10,10],[12,12],[16,16]],10],['ms','ছোট দিকের রড দূরত্ব (inch)','Short-way spacing (inch)','n',6],['dd','বড় দিকের রড Dia (mm)','Long-way bar dia (mm)',[[8,8],[10,10],[12,12],[16,16]],10],['ds','বড় দিকের রড দূরত্ব (inch)','Long-way spacing (inch)','n',6],['layers','জালি','Layers',[[1,'এক লেয়ার / Single'],[2,'দুই লেয়ার / Double']],1],['extra','ক্র্যাঙ্ক, ল্যাপ, বাড়তি রড %','Crank, lap, extra bars %','n',15],['cover','ক্লিয়ার কভার (inch)','Clear cover (inch)','n',0.75]],
+ calc(v){if(!(v.ms>0&&v.ds>0&&v.l>0&&v.w>0))return {error:L('মাপ ও দূরত্ব ০-এর বেশি দিন।','Sizes and spacing must be above 0.')};
+  const lo=Math.max(v.l,v.w),sh=Math.min(v.l,v.w),c=v.cover/12,vol=v.l*v.w*v.t/12*v.n,[cm,s,a]=MATS[v.mix][2],p=vol*1.54/(cm+s+a);
+  const n1=up((lo-2*c)/(v.ms/12))+1,n2=up((sh-2*c)/(v.ds/12))+1,f=1+v.extra/100,len1=+((sh-2*c)*f).toFixed(3),len2=+((lo-2*c)*f).toFixed(3),kg=(d,nos,len)=>d*d/162*nos*len*FT;
+  const q1=n1*v.layers*v.n,q2=n2*v.layers*v.n,k1=kg(v.md,q1,len1),k2=kg(v.dd,q2,len2),shut=(v.l*v.w+2*(v.l+v.w)*v.t/12)*v.n;
+  const bar=(member,dia,nos,len)=>({member,dia,nos,sys:isFPS()?'ft':'m',len:+(isFPS()?len:len*FT).toFixed(3)});
+  return {out:[[L('স্ল্যাবের ধরন (অনুপাত অনুযায়ী)','Slab behaviour (by ratio)'),lo/sh>2?'One way':'Two way'],[L('কংক্রিট','Concrete'),oV(vol)],[L('সিমেন্ট','Cement'),bagsOf(p*cm)],[L('বালি','Sand'),oV(p*s)],[L('খোয়া / পাথর','Aggregate'),oV(p*a)],[L(`ছোট দিকের রড ${v.md}mm`,`Short-way bars ${v.md}mm`),`${q1} nos × ${oL(len1)} = ${f2(k1)} kg`],[L(`বড় দিকের রড ${v.dd}mm`,`Long-way bars ${v.dd}mm`),`${q2} nos × ${oL(len2)} = ${f2(k2)} kg`],[L('মোট রড','Total steel'),`${f2(k1+k2)} kg (${vol?f2((k1+k2)/(vol/CFT)):0} kg/m³)`],[L('শাটারিং','Shuttering'),oA(shut)]],
+   items:[item('RCC (1:1.5:3) in roof and floor slab',bV(vol),v.mix==='c124'?{desc:'RCC (1:2:4) in roof and floor slab, excluding reinforcement',mat:'c124'}:{}),item('Centering and shuttering for RCC slab',bA(shut))],
+   bars:[bar(`Slab ${f2(v.l)}x${f2(v.w)} ft short-way`,v.md,q1,len1),bar(`Slab ${f2(v.l)}x${f2(v.w)} ft long-way`,v.dd,q2,len2)],
+   note:L('শুধু পরিমাণ হিসাব — পুরুত্ব ও রড স্ট্রাকচারাল ডিজাইন (BNBC) অনুযায়ী ইঞ্জিনিয়ার ঠিক করবেন।','Quantities only. Thickness and bars must come from the structural design (BNBC).')};}},
+thai:{icon:'🪟',name:['থাই অ্যালুমিনিয়াম','Thai Aluminium'],fields:[['w','জানালার প্রস্থ','Window width','L',5],['h','উচ্চতা','Height','L',4.5],['n','জানালার সংখ্যা','Nos of windows','n',10],['sh','পাল্লা (প্রতি জানালা)','Shutters per window',[[2,2],[3,3],[4,4]],2],['fk','আউটার ফ্রেম ওজন (kg/rft)','Outer frame weight (kg/rft)','n',0.3],['sk','পাল্লার সেকশন ওজন (kg/rft)','Shutter section weight (kg/rft)','n',0.2],['gt','গ্লাস পুরুত্ব (mm)','Glass thickness (mm)','n',5],['waste','অপচয় %','Wastage %','n',5]],
+ calc(v){const frame=2*(v.w+v.h)*v.n,shut=v.sh*2*(v.w/v.sh+v.h)*v.n,k=1+v.waste/100,area=v.w*v.h*v.n,kg=(frame*v.fk+shut*v.sk)*k;
+  return {out:[[L('জানালার মোট ক্ষেত্রফল','Total window area'),oA(area)],[L('আউটার ফ্রেম','Outer frame'),oL(frame*k)],[L('পাল্লার সেকশন','Shutter sections'),oL(shut*k)],[L('অ্যালুমিনিয়াম ওজন','Aluminium weight'),f2(kg)+' kg'],[L('গ্লাস (আনুমানিক)','Glass (approx.)'),`${oA(area*k)} • ${f2(area/SFT*v.gt*2.5)} kg`],[L('চাকা / লক','Rollers / locks'),`${v.sh*2*v.n} / ${v.sh*v.n} nos`],[L('গ্যাসকেট / মোহেয়ার','Gasket / mohair'),oL(shut*k)]],
+   items:[item('Thai aluminium sliding window',bA(area))],note:L('সেকশনের ওজন কোম্পানি ও সিরিজভেদে আলাদা — সরবরাহকারীর ক্যাটালগ থেকে বসান।','Section weights differ by maker and series — take them from the supplier catalogue.')};}},
+glass:{icon:'🔷',name:['গ্লাস','Glass'],fields:[['w','প্রস্থ','Width','L',3],['h','উচ্চতা','Height','L',7],['n','সংখ্যা','Nos','n',4],['t','পুরুত্ব (mm)','Thickness (mm)',[[3,3],[4,4],[5,5],[6,6],[8,8],[10,10],[12,12]],5],['waste','কাটিং অপচয় %','Cutting wastage %','n',8]],
+ calc(v){const a=v.w*v.h*v.n,per=2*(v.w+v.h)*v.n;return {out:[[L('নিট ক্ষেত্রফল','Net area'),oA(a)],[L('কিনতে হবে (অপচয়সহ)','To purchase'),oA(a*(1+v.waste/100))],[L('ওজন (নিট)','Weight (net)'),f2(a/SFT*v.t*2.5)+' kg'],[L('গ্যাসকেট / সিলান্ট দৈর্ঘ্য','Gasket / sealant length'),oL(per)]],items:[item('Supplying and fixing glass pane',bA(a),{desc:`Supplying and fixing ${v.t} mm glass pane with gasket / sealant`})]};}},
+grill:{icon:'#️⃣',name:['MS গ্রিল','MS Grill'],fields:[['w','প্রস্থ','Width','L',5],['h','উচ্চতা','Height','L',4.5],['n','সংখ্যা','Nos','n',10],['type','বার','Bar type',[['flat','ফ্ল্যাট / Flat'],['sq','স্কয়ার / Square'],['rd','রাউন্ড / Round']],'sq'],['a','বারের মাপ (mm) — প্রস্থ/বাহু/ডায়া','Bar size (mm) — width/side/dia','n',10],['b','ফ্ল্যাট বারের পুরুত্ব (mm)','Flat bar thickness (mm)','n',3],['vs','খাড়া বার দূরত্ব (inch)','Vertical spacing (inch)','n',5],['hs','আড়া বার দূরত্ব (inch)','Horizontal spacing (inch)','n',12],['fw','ফ্রেম ফ্ল্যাট প্রস্থ (mm)','Frame flat width (mm)','n',25],['ft','ফ্রেম ফ্ল্যাট পুরুত্ব (mm)','Frame flat thickness (mm)','n',5],['waste','অপচয় ও ডিজাইন %','Wastage and design %','n',10]],
+ calc(v){if(!(v.vs>0&&v.hs>0))return {error:L('দূরত্ব ০-এর বেশি দিন।','Spacing must be above 0.')};const vb=Math.max(0,up(v.w*12/v.vs)-1),hb=Math.max(0,up(v.h*12/v.hs)-1),bar=(vb*v.h+hb*v.w)*v.n,frame=2*(v.w+v.h)*v.n,unit={flat:v.a*v.b*0.00785,sq:v.a*v.a*0.00785,rd:v.a*v.a/162}[v.type],kg=(bar*FT*unit+frame*FT*v.fw*v.ft*0.00785)*(1+v.waste/100),area=v.w*v.h*v.n;
+  return {out:[[L('গ্রিলের ক্ষেত্রফল','Grill area'),oA(area)],[L('প্রতি গ্রিলে খাড়া / আড়া বার','Vertical / horizontal bars each'),`${vb} / ${hb}`],[L('বারের দৈর্ঘ্য','Bar length'),oL(bar)],[L('ফ্রেমের দৈর্ঘ্য','Frame length'),oL(frame)],[L('মোট MS ওজন','Total MS weight'),f2(kg)+' kg'],[L('ওজন প্রতি এরিয়া','Weight per area'),area?(isFPS()?f2(kg/area)+' kg/sft':f2(kg/area*SFT)+' kg/m²'):'—']],items:[item('Fabrication and fixing of MS window grill',['kg',kg])]};}},
+railing:{icon:'🚧',name:['রেলিং','Railing'],fields:[['len','মোট দৈর্ঘ্য','Total length','L',60],['ht','উচ্চতা','Height','L',3.5],['mat','ধাতু','Material',[['MS','MS'],['SS','SS']],'MS'],['ps','পোস্টের দূরত্ব (ft)','Post spacing (ft)','n',4],['po','পোস্ট ও হ্যান্ডরেল পাইপ OD (mm)','Post and handrail pipe OD (mm)','n',50],['pt','পাইপ পুরুত্ব (mm)','Pipe thickness (mm)','n',1.5],['rails','মাঝের রেল সংখ্যা','Middle rails','n',3],['ro','মাঝের রেল OD (mm)','Middle rail OD (mm)','n',19],['rt','মাঝের রেল পুরুত্ব (mm)','Middle rail thickness (mm)','n',1.2],['waste','অপচয় %','Wastage %','n',5]],
+ calc(v){if(!(v.ps>0&&v.len>0))return {error:L('দৈর্ঘ্য ও দূরত্ব দিন।','Enter length and spacing.')};const posts=up(v.len/v.ps)+1,k=v.mat==='SS'?0.0249:0.02466,w=(od,t)=>Math.max(0,od-t)*t*k,main=v.len+posts*v.ht,mid=v.len*v.rails,kg=(main*FT*w(v.po,v.pt)+mid*FT*w(v.ro,v.rt))*(1+v.waste/100);
+  return {out:[[L('পোস্ট','Posts'),posts+' nos'],[L('পোস্ট + হ্যান্ডরেল পাইপ','Post + handrail pipe'),oL(main)],[L('মাঝের রেল পাইপ','Middle rail pipe'),oL(mid)],[L('মোট ওজন','Total weight'),f2(kg)+' kg'],[L('বেস প্লেট','Base plates'),posts+' nos']],items:[item(v.mat==='SS'?'Supplying and fixing stainless steel (SS) railing':'Fabrication and fixing of MS railing',bL(v.len))]};}},
+door:{icon:'🚪',name:['দরজা-জানালা','Doors & Windows'],fields:[['kind','ধরন','Type',[['d','দরজা / Door'],['w','জানালা / Window']],'d'],['w','প্রস্থ','Width','L',3.25],['h','উচ্চতা','Height','L',7],['n','সংখ্যা','Nos','n',8],['sw','চৌকাঠের প্রস্থ (inch)','Frame section width (inch)','n',5],['st','চৌকাঠের পুরুত্ব (inch)','Frame section thickness (inch)','n',2.5],['hinge','প্রতি পাল্লায় কব্জা','Hinges per shutter','n',4],['leaf','পাল্লা সংখ্যা','Leaves',[[1,1],[2,2],[3,3],[4,4]],1],['waste','কাঠ অপচয় %','Timber wastage %','n',10]],
+ calc(v){const frame=((v.kind==='d'?1:2)*v.w+2*v.h)*v.n,wood=frame*v.sw*v.st/144*(1+v.waste/100),t=v.st/12,shut=Math.max(0,v.w-2*t)*Math.max(0,v.h-(v.kind==='d'?1:2)*t)*v.n,name=v.kind==='d'?'door':'window';
+  return {out:[[L('চৌকাঠের দৈর্ঘ্য','Frame length'),oL(frame)],[L('কাঠ (অপচয়সহ)','Timber (with wastage)'),oV(wood)],[L('পাল্লার ক্ষেত্রফল','Shutter area'),oA(shut)],[L('কব্জা','Hinges'),up(v.hinge*v.leaf*v.n)+' nos'],[L('লক / হ্যান্ডেল','Locks / handles'),`${v.n} / ${v.leaf*v.n} nos`],[L('ফ্রেম ক্ল্যাম্প','Frame clamps'),6*v.n+' nos']],
+   items:[item('Supplying and fixing wooden door frame (timber volume)',bV(wood),{desc:`Supplying and fixing wooden ${name} frame (timber volume)`}),item('Supplying and fixing door shutter',bA(shut),{desc:`Supplying and fixing ${name} shutter with hardware`})]};}},
+electric:{icon:'💡',name:['ইলেকট্রিক কাজ','Electrical Work'],fields:[['light','লাইট পয়েন্ট','Light points','n',20],['fan','ফ্যান পয়েন্ট','Fan points','n',8],['sock','সকেট পয়েন্ট','Socket points','n',12],['ac','AC / ভারী লোড পয়েন্ট','AC / heavy points','n',2],['run','প্রতি পয়েন্টে গড় তার-পথ','Average run per point','L',30],['wl','প্রতি লাইট (W)','Watt per light','n',18],['wf','প্রতি ফ্যান (W)','Watt per fan','n',75],['ws','প্রতি সকেট (W)','Watt per socket','n',150],['wa','প্রতি AC (W)','Watt per AC point','n',1800],['df','ডিমান্ড ফ্যাক্টর','Demand factor','n',0.7],['pf','পাওয়ার ফ্যাক্টর','Power factor','n',0.85],['ph','সরবরাহ','Supply',[[1,'1-phase 230V'],[3,'3-phase 400V']],1],['waste','অপচয় %','Wastage %','n',10]],
+ calc(v){if(!(v.pf>0))return {error:'Power factor'};const pts=v.light+v.fan+v.sock+v.ac,k=1+v.waste/100,conduit=pts*v.run*k,wire=conduit*3,watt=v.light*v.wl+v.fan*v.wf+v.sock*v.ws+v.ac*v.wa,dem=watt*v.df,amp=v.ph===1?dem/(230*v.pf):dem/(Math.sqrt(3)*400*v.pf);
+  return {out:[[L('মোট পয়েন্ট','Total points'),pts+''],[L('কন্ডুইট','Conduit'),oL(conduit)],[L('তার (ফেজ + নিউট্রাল + আর্থ)','Wire (phase + neutral + earth)'),oL(wire)],[L('সংযুক্ত লোড','Connected load'),f2(watt/1000)+' kW'],[L('ডিমান্ড লোড','Demand load'),f2(dem/1000)+' kW'],[L('আনুমানিক কারেন্ট','Estimated current'),f2(amp)+' A'+(v.ph===3?' / phase':'')]],
+   items:[['Light / fan point wiring',v.light+v.fan],['Power socket point wiring',v.sock],['AC / heavy load power point',v.ac]].filter(x=>x[1]).map(x=>item(x[0],['point',x[1]])),
+   note:L('তার ও কন্ডুইট কেনার হিসাবের জন্য। পয়েন্ট রেটে তার ধরা থাকে বলে BOQ-তে শুধু পয়েন্ট যায়। কেবল সাইজ, ব্রেকার ও আর্থিং লাইসেন্সপ্রাপ্ত ইলেকট্রিক্যাল ইঞ্জিনিয়ার ঠিক করবেন।','Wire and conduit are for purchasing; only points go to the BOQ since point rates include wiring. Cable size, breakers and earthing need a licensed electrical engineer.')};}},
+tin:{icon:'🏠',name:['টিন (CI / কালার শিট)','Tin / CI Sheet Roof'],fields:SHEET(2.5,2.25),calc:v=>sheetRoof(v,'CI / colour coated corrugated sheet roofing')},
+asbestos:{icon:'⚠️',name:['অ্যাসবেস্টস শিট','Asbestos Sheet Roof'],fields:SHEET(3,3.25),calc(v){const r=sheetRoof(v,'Asbestos cement corrugated sheet roofing');r.warn=L('সতর্কতা: অ্যাসবেস্টসের আঁশ শ্বাসে গেলে ক্যান্সার ও ফুসফুসের রোগ হয়। শুকনো অবস্থায় কাটা, ভাঙা বা ঘষা যাবে না; উপযুক্ত রেসপিরেটর ব্যবহার করুন। নতুন কাজে টিন বা অন্য অ্যাসবেস্টসমুক্ত শিট বেছে নিন।','Warning: inhaled asbestos fibres cause cancer and lung disease. Never cut, break or sand sheets dry, and wear a suitable respirator. For new work choose an asbestos-free sheet.');return r;}},
+terrace:{icon:'🌧️',name:['ছাদ ট্রিটমেন্ট (রুফিং)','RCC Roof Treatment'],fields:[['l','ছাদের দৈর্ঘ্য','Roof length','L',40],['w','প্রস্থ','Width','L',30],['t','গড় পুরুত্ব (inch)','Average thickness (inch)','n',3],['ph','প্যারাপেট বরাবর ওঠানো (inch)','Upturn at parapet (inch)','n',6]],
+ calc(v){const flat=v.l*v.w,upA=2*(v.l+v.w)*v.ph/12,vol=flat*v.t/12;return {out:[[L('ছাদের ক্ষেত্রফল','Roof area'),oA(flat)],[L('প্যারাপেট আপটার্ন','Parapet upturn'),oA(upA)],[L('মোট ট্রিটমেন্ট এলাকা','Total treated area'),oA(flat+upA)],[L('লাইম টেরেসিং আয়তন','Terracing volume'),oV(vol)]],items:[item('Lime terracing / roof water proofing',bA(flat+upA))]};}}
+};
+let trade='brick';const tradeVals={};
+function values(){
+  const key=trade+DB.unitSystem;if(!tradeVals[key]){const o={};TRADES[trade].fields.forEach(f=>{let d=f[4];if(!isFPS()){if(f[3]==='L')d=+(d*FT).toFixed(3);if(f[3]==='A')d=+(d/SFT).toFixed(3);}o[f[0]]=d;});tradeVals[key]=o;}return tradeVals[key];
+}
+function tradeResult(){
+  const raw=values(),v={};TRADES[trade].fields.forEach(f=>{let x=raw[f[0]];if(Array.isArray(f[3])){v[f[0]]=x;return;}x=Math.max(0,num(x));if(!isFPS()){if(f[3]==='L')x/=FT;if(f[3]==='A')x*=SFT;}v[f[0]]=x;});
+  const r=TRADES[trade].calc(v);r.input=TRADES[trade].fields.map(f=>`${f[2]}: ${Array.isArray(f[3])?(f[3].find(o=>o[0]===raw[f[0]])||[0,raw[f[0]]])[1]:raw[f[0]]}`);return r;
+}
+function resolve(it){const l=DB.lib.find(x=>x.desc.startsWith(it.lib));return {l,desc:it.desc||(l?l.desc:it.lib)};}
+function tradeOutput(){
+  const r=tradeResult(),T=TRADES[trade];if(r.error)return `<div class="card alert">${r.error}</div>`;
+  return `${r.warn?`<div class="card" style="border:2px solid #dc2626"><span class="alert">⚠ ${r.warn}</span></div>`:''}<div class="card"><div class="printonly">${reportHeader(T.name[1].toUpperCase()+' - ESTIMATE')}</div><p class="printonly small">${r.input.map(esc).join(' • ')}</p><h3>${L('ফলাফল','Result')}</h3><table class="boqrep">${r.out.map(o=>`<tr><td>${o[0]}</td><td class="num"><b>${o[1]}</b></td></tr>`).join('')}</table>${r.note?`<div class="formula">${r.note}</div>`:''}</div>
+  <div class="card noprint"><h3>➕ ${L('BOQ-তে যোগ','Add to BOQ')} — ${DB.activeProject?esc(projName(DB.activeProject)):L('কোনো প্রজেক্ট বাছা নেই','no project selected')}</h3><table><tr><th>${L('আইটেম','Item')}</th><th class="num">${L('পরিমাণ','Qty')}</th><th>${L('রেট (৳)','Rate (Tk)')}</th></tr>${r.items.map((it,i)=>{const x=resolve(it);return `<tr><td>${esc(x.desc)}</td><td class="num">${f3(it.qty)} ${it.unit}</td><td><input id="tr_${i}" type="number" step="any" min="0" value="${libRate(x.l,it.unit)}"></td></tr>`;}).join('')}</table>${r.bars?`<p class="small">${L('রডের হিসাব BBS-এ যাবে এবং BOQ-র রড আইটেমে যুক্ত হবে।','Bars go to the BBS and feed the BOQ reinforcement item.')}</p>`:''}<button class="btn green" onclick="tradeToBoq()">➕ ${L('BOQ-তে যোগ করুন','Add to BOQ')}</button></div>`;
+}
+const UF={cft:['cum',1/CFT],sft:['sqm',1/SFT],rft:['rm',FT]};
+/* library rates are per library unit (usually metric); convert to the unit being added */
+function libRate(l,unit){if(!l)return 0;const r=num(l[DB.rateSchedule]);if(l.unit===unit)return r;const a=UF[unit];if(a&&a[0]===l.unit)return +(r*a[1]).toFixed(2);const b=UF[l.unit];if(b&&b[0]===unit)return +(r/b[1]).toFixed(2);return 0;}
+function tradeToBoq(){
+  const r=tradeResult();if(r.error)return;const pid=DB.activeProject,T=TRADES[trade];
+  if(!pid&&!confirm(L('কোনো প্রজেক্ট বাছা নেই। প্রজেক্ট ছাড়াই যোগ করবেন?','No project selected. Add without a project?')))return;
+  r.items.forEach((it,i)=>{if(!(it.qty>0))return;const x=resolve(it),rate=Math.max(0,num($('tr_'+i).value)),q=+it.qty.toFixed(4);
+    let b=DB.boq.find(b=>(b.projectId||0)===pid&&b.desc===x.desc&&b.unit===it.unit&&num(b.rate)===rate&&b.src!=='bbs'&&hasMeas(b));
+    if(!b){b={id:newId(),projectId:pid,part:x.l?x.l.part:'A',section:x.l?x.l.section:'Miscellaneous',code:x.l?x.l.code:'',desc:x.desc,unit:it.unit,mat:it.mat||(x.l?x.l.mat:''),src:'manual',qty:0,rate};DB.boq.push(b);}
+    DB.meas.push({id:newId(),projectId:pid,boqId:b.id,desc:T.name[1]+' calculator',nos:q,l:0,w:0,h:0,ded:0});});
+  if(r.bars){const old=DB.bbs.filter(b=>(b.projectId||0)===pid);
+    if(!bbsLinked(pid)){const l=DB.lib.find(x=>x.section==='Reinforcement'),kg=old.reduce((s,b)=>s+bbsKg(b),0),avg=kg?old.reduce((s,b)=>s+bbsKg(b)*num(b.rate),0)/kg:0;DB.boq.push({id:newId(),projectId:pid,part:'A',section:'Reinforcement',code:l?l.code:'',desc:l?l.desc:'Reinforcement',unit:'kg',mat:'',src:'bbs',qty:0,rate:libRate(l,'kg')||+avg.toFixed(2)});}
+    r.bars.forEach(b=>DB.bbs.push({id:newId(),projectId:pid,rate:0,...b}));}
+  commit();toast(L('BOQ-তে যোগ হয়েছে ✔','Added to BOQ ✔'));
+}
+function tradeInput(k,v,isChoice){const f=TRADES[trade].fields.find(f=>f[0]===k);values()[k]=isChoice?f[3][+v][0]:v;$('tout').innerHTML=tradeOutput();}
+function tradesPage(){
+  const T=TRADES[trade],v=values(),unit=k=>k==='L'?` (${tl()})`:k==='A'?` (${isFPS()?'sft':'m²'})`:'';
+  return `<h2 class="noprint">🛠️ ${L('ট্রেড এস্টিমেটর','Trade Estimators')}</h2><div class="sheetbar noprint">${Object.entries(TRADES).map(([k,t])=>`<button class="${k===trade?'pri':''}" onclick="trade='${k}';render()">${t.icon} ${L(...t.name)}</button>`).join('')}</div>
+  <div class="card noprint"><h3>${T.icon} ${L(...T.name)}</h3><div class="grid">${T.fields.map(f=>`<label>${L(f[1],f[2])}${unit(f[3])}${Array.isArray(f[3])?`<select onchange="tradeInput('${f[0]}',this.value,true)">${f[3].map((o,i)=>`<option value="${i}" ${o[0]===v[f[0]]?'selected':''}>${o[1]}</option>`).join('')}</select>`:`<input type="number" step="any" min="0" value="${esc(v[f[0]])}" oninput="tradeInput('${f[0]}',this.value)">`}</label>`).join('')}</div><p class="small">${L('আগে থেকে বসানো মানগুলো উদাহরণ — নিজের মাপ ও বাজারের সাইজ দিন।','Preset values are examples — enter your own sizes.')}</p></div><div id="tout">${tradeOutput()}</div><button class="btn gray noprint" onclick="window.print()">🖨 ${L('প্রিন্ট / PDF','Print / PDF')}</button>`;
+}
+
+/* ---------- pages ---------- */
+const needProject=()=>`<div class="card"><p>${L('উপরের তালিকা থেকে একটি প্রজেক্ট বাছাই করুন।','Pick one project from the list at the top.')}</p><button class="btn" onclick="go('projects')">📁 ${L('প্রজেক্ট','Projects')}</button></div>`;
+const title=(t,sub='')=>`<h2 class="noprint">${t}</h2>${sub?`<p class="small noprint">${sub}</p>`:''}`;
+const printBtn=(extra='')=>`<div class="noprint"><button class="btn gray" onclick="window.print()">🖨 ${L('প্রিন্ট / PDF','Print / PDF')}</button>${extra}</div>`;
+const PAGES={
+...TOOLPAGES,
+trades:()=>tradesPage(),
+dashboard(){
+  const t=totals(),p=project(DB.activeProject),budget=p?num(p.budget):DB.projects.reduce((s,x)=>s+num(x.budget),0),lows=list('materials').filter(r=>num(r.opening)+num(r.purchase)-num(r.used)<=num(r.reorder));
+  const billed=DB.bills.filter(inScope).reduce((s,b)=>s+billTotals(b).gross,0),boqSum=sum('boq',boqAmt),spent=sum('labour',r=>num(r.workers||1)*num(r.wage)*num(r.days))+sum('equip',r=>num(r.rent)*num(r.days));
+  const stale=!DB.lastBackup||(Date.now()-new Date(DB.lastBackup))/864e5>7;
+  return `<h2>${L('ড্যাশবোর্ড','Dashboard','डैशबोर्ड')}</h2>
+  ${stale&&DB.boq.length?`<div class="card" style="border-left:4px solid #f59e0b">⚠ ${L('সাম্প্রতিক ব্যাকআপ নেই।','No recent backup.')} <button class="mini" onclick="downloadBackup()">⬇ ${L('এখনই নিন','Back up now')}</button></div>`:''}
+  <div class="kpis">${[[L('সর্বমোট এস্টিমেট','Estimate total'),fmt(t.grand)],[L('বাজেট বাকি','Budget remaining'),budget?`<span class="${budget<t.grand?'alert':'ok'}" style="font-size:21px">${fmt(budget-t.grand)}</span>`:'—'],[L('BOQ আইটেম','BOQ items'),list('boq').length],[L('কাজের অগ্রগতি (বিল)','Progress (billed)'),boqSum?(billed/boqSum*100).toFixed(1)+'%':'—'],[L('মোট রড','Total steel'),(sum('bbs',bbsKg)/1000).toFixed(3)+' MT'],[L('ফ্লোর এরিয়া','Floor area'),dispArea(area())],[L('প্রতি এরিয়া খরচ','Cost per area'),perArea()],[L('লেবার + ইকুইপমেন্ট খরচ','Labour + equipment'),fmt(spent)]].map(k=>`<div class="kpi"><span>${k[0]}</span><b>${k[1]}</b></div>`).join('')}</div>
+  <div class="card"><h3>${L('খরচের ভাগ','Cost breakdown')}</h3>${t.cats.map(c=>`<div class="tbar"><span>${c[0]}</span><b>${fmt(c[1])}</b></div><div class="bar"><i style="width:${t.direct?Math.max(0,c[1]/t.direct*100):0}%"></i></div>`).join('')}</div>
+  ${lows.length?`<div class="card"><h3 class="alert">⚠ ${L('রি-অর্ডার দরকার','Reorder needed')}</h3>${lows.map(m=>`<p>${esc(m.name)}</p>`).join('')}</div>`:''}
+  <div class="card"><h3>${L('কাজের ধাপ','Workflow')}</h3><p>১. 📁 ${L('প্রজেক্ট যোগ করে উপরে বাছাই করুন','Add a project and select it')}<br>২. 📚 ${L('রেট লাইব্রেরিতে রেট বসান','Enter rates in the library')}<br>৩. 📊 ${L('BOQ শিটে আইটেম যোগ করুন বা Excel থেকে আনুন','Add BOQ items or import from Excel')}<br>৪. 📏 ${L('মেজারমেন্ট শিট ও BBS পূরণ করুন','Fill measurement sheet and BBS')}<br>৫. 🧾 ${L('অ্যাবস্ট্রাক্ট, BOQ প্রিন্ট, টেন্ডার','Abstract, BOQ print, tender')}<br>৬. 💵 ${L('কাজ চলাকালে রানিং বিল','Running bills during execution')}</p><button class="btn green" onclick="demo()">▶ ${L('ডেমো প্রজেক্ট দেখুন','Load demo project')}</button></div>`;
+},
+projects:()=>title(L('প্রজেক্ট','Projects','प्रोजेक्ट'))+simple('Projects','projects',[C('name',L('কাজের নাম','Name of work'),280),C('client',L('ক্লায়েন্ট','Client'),170),C('location',L('লোকেশন','Location'),150),C('status',L('অবস্থা','Status'),100,'select',{opts:['Planning','Tender','Running','On Hold','Completed']}),C('start',L('শুরুর তারিখ','Start date'),120,'date'),C('budget',L('বাজেট (৳)','Budget (Tk)'),130,'num',{total:true,money:true})],()=>({name:'New Project',client:'',location:'',status:'Planning',start:today(),budget:0}),{global:true,after:()=>fillTop()}),
+buildings:()=>title(L('বিল্ডিং ও ফ্লোর','Buildings & Floors'),L('মাপ মিটারে বা ফুটে (উপরের ইউনিট সিস্টেম অনুযায়ী)।','Sizes follow the unit system above.'))+(()=>{const u=isFPS()?'ft':'m',k=isFPS()?FT:1,dim=(key,lab)=>C(key+'D',lab+' ('+u+')',110,'num',{get:r=>+(num(r[key])/k).toFixed(3)});const cols=[C('name',L('বিল্ডিং','Building'),220),dim('length',L('দৈর্ঘ্য','Length')),dim('width',L('প্রস্থ','Width')),C('floors',L('ফ্লোর','Floors'),80,'num'),C('fa',L('ফুটপ্রিন্ট','Footprint'),130,'calc',{get:r=>dispArea(num(r.length)*num(r.width))}),C('ta',L('মোট ফ্লোর এরিয়া','Total floor area'),150,'calc',{get:r=>dispArea(num(r.length)*num(r.width)*num(r.floors))})];['length','width'].forEach((key,i)=>{cols[i+1].onset=r=>{r[key]=num(r[key+'D'])*k;delete r[key+'D'];if(r._f)delete r._f[key+'D'];};});return simple('Buildings','buildings',cols,()=>({name:'',length:0,width:0,floors:1}));})(),
+boq:()=>title('📊 '+L('BOQ শিট','BOQ Sheet'),L('বিবরণ ঘরে লাইব্রেরির আইটেম বাছলে একক ও রেট নিজে বসবে। মেজারমেন্ট বা BBS থাকলে পরিমাণ নিজে আসে (ধূসর ঘর)।','Pick a library description to fill unit and rate. Quantity comes from measurements or BBS when present (grey cell).'))+boqSheet()+`<div class="card" id="boqTotal">${boqTotalLine()}</div>`,
+meas:()=>title('📏 '+L('মেজারমেন্ট শিট','Measurement Sheet'),L('পরিমাণ = Nos × L × W × H − বাদ। ০ রাখা মাপ ধরা হয় না। BOQ আইটেমের একক অনুযায়ী মিটার বা ফুটে মাপ দিন। বাদ দিতে Nos ঋণাত্মকও দেওয়া যায়।','Qty = Nos × L × W × H − Deduct. Zero dimensions are ignored. Use metres or feet to match the item unit. A negative Nos makes a deduction row.'))+(list('boq').length?measSheet():`<div class="card">${L('আগে BOQ শিটে আইটেম যোগ করুন।','Add BOQ items first.')}<br><button class="btn" onclick="go('boq')">BOQ</button></div>`),
+bbs:()=>title('🔩 '+L('বার বেন্ডিং শিডিউল','Bar Bending Schedule'),L('BOQ-তে রড আইটেমের "পরিমাণের উৎস = BBS" দিলে ওজন সেখানে যায়; তখন এখানকার রেট আর আলাদা যোগ হয় না।','Set a BOQ steel item to "Qty source = BBS" to send the weight there; the rate here is then not added again.'))+bbsSheet()+`<div class="card"><h3>${L('ডায়া অনুযায়ী রড','Steel by diameter')}</h3><div id="bbsSum">${bbsSummary()}</div><div class="formula">kg = D² / 162 × length(m) × Nos</div></div>`,
+library:()=>title('📚 '+L('আইটেম ও রেট লাইব্রেরি','Item & Rate Library'),L('বাংলাদেশে প্রচলিত বিল্ডিং কাজের আইটেম। রেট ও SoR কোড সর্বশেষ প্রকাশিত শিডিউল দেখে নিজে বসান (Excel থেকে পেস্ট করা যায়)। রেট দিন আইটেমের এককে।','Common building items. Enter rates and SoR codes from the latest published schedule (you can paste from Excel), per the item unit.'))+`<div class="card noprint"><label style="max-width:220px">${L('চলতি রেট শিডিউল','Active schedule')}<select onchange="DB.rateSchedule=this.value;save()">${SCHEDS.map(s=>`<option ${s===DB.rateSchedule?'selected':''}>${s}</option>`).join('')}</select></label></div>`+libSheet(),
+rate:()=>title('🧮 '+L('রেট অ্যানালাইসিস','Rate Analysis'),L('একক প্রতি খরচ দিন। সারি বাছাই করে ➜ চাপলে ফাইনাল রেট লাইব্রেরিতে যাবে (বিবরণ হুবহু মিললে)।','Enter cost per unit. Select a row and press ➜ to copy the final rate to the library.'))+simple('Rate Analysis','rate',[C('item',L('আইটেম','Item'),320,'text',{list:DB.lib.map(l=>l.desc)}),C('mat',L('ম্যাটেরিয়াল','Material'),90,'num'),C('lab',L('লেবার','Labour'),90,'num'),C('eq',L('ইকুইপমেন্ট','Equipment'),90,'num'),C('trans',L('পরিবহন','Transport'),90,'num'),C('wast',L('অপচয়%','Waste%'),70,'num'),C('over','OH%',60,'num'),C('profit',L('লাভ%','Profit%'),70,'num'),C('vat','VAT%',60,'num'),C('tax',L('ট্যাক্স%','Tax%'),60,'num'),C('final',L('ফাইনাল রেট','Final rate'),120,'calc',{get:r=>rateFinal(r),money:true})],()=>({item:'',mat:0,lab:0,eq:0,trans:0,wast:0,over:0,profit:0,vat:0,tax:0}),{global:true,tools:`<button class="pri" onclick="pushRate()">➜ ${DB.rateSchedule} ${L('লাইব্রেরি','library')}</button>`}),
+materials:()=>title('📦 '+L('স্টক ও ম্যাটেরিয়াল','Stock & Materials'))+simple('Materials','materials',[C('name',L('ম্যাটেরিয়াল','Material'),200),C('unit',L('একক','Unit'),70),C('rate',L('রেট','Rate'),90,'num'),C('opening',L('ওপেনিং','Opening'),90,'num'),C('purchase',L('কেনা','Purchased'),90,'num'),C('used',L('ব্যবহার','Used'),90,'num'),C('reorder',L('রি-অর্ডার','Reorder at'),90,'num'),C('close',L('বর্তমান স্টক','Closing'),100,'calc',{get:r=>num(r.opening)+num(r.purchase)-num(r.used)}),C('val',L('স্টক মূল্য','Value'),120,'calc',{get:r=>(num(r.opening)+num(r.purchase)-num(r.used))*num(r.rate),money:true,total:true}),C('st',L('অবস্থা','Status'),100,'calc',{get:r=>num(r.opening)+num(r.purchase)-num(r.used)<=num(r.reorder)?'⚠ REORDER':'✔ OK'})],()=>({name:'',unit:'bag',rate:0,opening:0,purchase:0,used:0,reorder:0})),
+labour:()=>title('👷 '+L('লেবার','Labour'))+simple('Labour','labour',[C('date',L('তারিখ','Date'),120,'date'),C('type',L('লেবারের ধরন','Labour type'),200),C('workers',L('জন','Workers'),80,'num'),C('wage',L('দৈনিক মজুরি','Daily wage'),110,'num'),C('days',L('দিন','Days'),80,'num'),C('amt',L('টাকা','Amount'),130,'calc',{get:r=>num(r.workers)*num(r.wage)*num(r.days),money:true,total:true})],()=>({date:today(),type:'',workers:1,wage:0,days:1})),
+equip:()=>title('🚜 '+L('ইকুইপমেন্ট','Equipment'))+simple('Equipment','equip',[C('name',L('ইকুইপমেন্ট','Equipment'),220),C('rent',L('ভাড়া/দিন','Rent/day'),110,'num'),C('days',L('দিন','Days'),80,'num'),C('amt',L('টাকা','Amount'),130,'calc',{get:r=>num(r.rent)*num(r.days),money:true,total:true})],()=>({name:'',rent:0,days:1})),
+matreq:()=>title('🧱 '+L('BOQ থেকে মালামালের চাহিদা','Material Requirement from BOQ'))+materialTable()+printBtn(),
+abstract(){const s=DB.settings,inp=(k,l)=>`<label>${l}<input type="number" step="any" min="0" value="${num(s[k])}" onchange="DB.settings['${k}']=num(this.value);save()"></label>`;
+  return title('🧾 '+L('অ্যাবস্ট্রাক্ট অব কস্ট','Abstract of Cost'))+`<div class="card noprint"><div class="grid">${inp('wast',L('কন্টিনজেন্সি %','Contingency %'))}${inp('over',L('ওভারহেড %','Overhead %'))}${inp('profit',L('প্রফিট %','Profit %'))}${inp('vat','VAT %')}${inp('tax',L('ট্যাক্স %','Tax %'))}</div><label style="margin-top:10px"><input type="checkbox" style="width:auto" ${DB.inclSite?'checked':''} onchange="DB.inclSite=this.checked;save()"> ${L('লেবার ও ইকুইপমেন্ট এস্টিমেটে যোগ করুন','Add labour & equipment to the estimate')}</label><div class="small">${L('আইটেম রেটে আগে থেকেই লেবার, ওভারহেড, লাভ বা VAT ধরা থাকলে এখানে আবার যোগ করবেন না।','Do not add again anything your item rates already include.')}</div></div><div class="card">${reportHeader('ABSTRACT OF COST')}${abstractTable()}<p>${L('ফ্লোর এরিয়া','Floor area')}: ${dispArea(area())} • ${perArea()}</p>${signs()}</div>`+printBtn(`<button class="btn green" onclick="exportWorkbook()">⬇ ${L('পূর্ণ BOQ Excel','Full BOQ Excel')}</button>`);},
+report:()=>title('🖨 '+L('BOQ রিপোর্ট','BOQ Report'))+`<div class="noprint"><label><input type="checkbox" style="width:auto" ${blank?'checked':''} onchange="blank=this.checked;render()"> ${L('রেট ফাঁকা রাখুন (ঠিকাদারকে দর দিতে দেওয়ার BOQ)','Leave rates blank (BOQ for bidders to price)')}</label></div>`+printBtn(`<button class="btn green" onclick="exportWorkbook()">⬇ Excel</button>`)+`<div class="card">${reportHeader('BILL OF QUANTITIES (BOQ)')}${boqReport(blank)}${signs()}</div>`,
+bill(){if(!DB.activeProject)return title('💵 '+L('রানিং বিল','Running Bill'))+needProject();const bills=billsOf(DB.activeProject);if(!bills.some(b=>b.id===curBill))curBill=bills.length?bills.at(-1).id:0;const bill=DB.bills.find(b=>b.id===curBill);
+  const head=title('💵 '+L('রানিং অ্যাকাউন্ট বিল (RA / IPC)','Running Account Bill (RA / IPC)'))+`<div class="card noprint"><div class="sheetbar"><select onchange="curBill=+this.value;render()">${bills.map(b=>`<option value="${b.id}" ${b.id===curBill?'selected':''}>${esc(b.no)}</option>`).join('')||'<option>—</option>'}</select><button class="pri" onclick="addBill()">＋ ${L('নতুন বিল','New bill')}</button>${bill?`<button onclick="delBill()">🗑️</button>`:''}</div>`;
+  if(!bill)return head+'</div>';
+  const inp=(k,l,type='number')=>`<label>${l}<input type="${type}" step="any" value="${esc(bill[k])}" onchange="setBill('${k}',this.value)"></label>`;
+  const cols=[C('no','Item',70,'calc',{get:r=>r.no}),C('desc',L('বিবরণ','Description'),300,'calc',{get:r=>r.b.desc}),C('unit',L('একক','Unit'),54,'calc',{get:r=>r.b.unit}),C('bq',L('BOQ পরিমাণ','BOQ qty'),100,'calc',{get:r=>boqQty(r.b)}),C('prev',L('পূর্বের বিল','Previous'),100,'calc',{get:r=>prevQty(bill,r.id)}),C('now',L('এই বিল ✏️','This bill ✏️'),100,'num'),C('upto',L('মোট সম্পন্ন','Up to date'),100,'calc',{get:r=>prevQty(bill,r.id)+r.now}),C('pc','%',70,'calc',{get:r=>{const q=boqQty(r.b);return q?((prevQty(bill,r.id)+r.now)/q*100).toFixed(1)+'%':'—';}}),C('rate',L('রেট','Rate'),90,'calc',{get:r=>num(r.b.rate),money:true}),C('amt',L('এই বিলের টাকা','Amount'),130,'calc',{get:r=>r.now*num(r.b.rate),money:true,total:true})];
+  return head+`<div class="grid">${inp('no',L('বিল নং','Bill no'),'text')}${inp('date',L('তারিখ','Date'),'date')}${inp('retention',L('সিকিউরিটি/রিটেনশন %','Security / retention %'))}${inp('vds','VDS %')}${inp('tds','TDS %')}${inp('advance',L('অগ্রিম সমন্বয় ৳','Advance adj. Tk'))}${inp('other',L('অন্যান্য কর্তন ৳','Other Tk'))}</div><p class="small">${L('VDS/TDS হার কাজের ধরন ও অর্থবছর অনুযায়ী বদলায় — NBR-এর চলতি প্রজ্ঞাপন বা হিসাবরক্ষকের কাছ থেকে নিশ্চিত হয়ে বসান।','VDS/TDS rates vary by work and fiscal year — confirm with current NBR rules or your accountant.')}</p></div><div class="printonly">${reportHeader(esc(bill.no)+' — '+esc(bill.date))}</div>`+Sheet({key:'Running Bill',coll:'',fixed:true,rows:()=>billRows(bill),cols,firstCol:5,after:()=>$('billSum').innerHTML=billSummary()})+`<div class="card"><div id="billSum">${billSummary()}</div><div class="printonly">${signs()}</div></div>`;},
+tender(){const t=tender(),g=totals().grand,q=g*(1-num(t.discount)/100),inp=(k,l,type='number')=>`<label>${l}<input id="t_${k}" type="${type}" step="any" value="${esc(t[k])}"></label>`;
+  return title('📋 '+L('টেন্ডার ও কোটেশন','Tender & Quotation','टेंडर और कोटेशन'))+`<div class="card noprint"><div class="grid">${inp('no','Tender / e-GP ID','text')}${inp('client',L('প্রতিষ্ঠান / ক্লায়েন্ট','Procuring entity / client'),'text')}${inp('date',L('তারিখ','Date'),'date')}${inp('validity',L('মেয়াদ (দিন)','Validity (days)'))}${inp('earnest',L('টেন্ডার সিকিউরিটি %','Tender security %'))}${inp('discount',L('ডিসকাউন্ট %','Discount %'))}</div><button class="btn" onclick="saveTender()">${L('সেভ করুন','Save')}</button></div>`+printBtn()+`<div class="card">${reportHeader('QUOTATION')}<p>Tender No: <b>${esc(t.no)||'—'}</b> • ${esc(t.client)||'—'} • ${esc(t.date)||'—'} • Validity: ${num(t.validity)} days</p><table class="boqrep"><tr><th>${L('বিবরণ','Description')}</th><th class="num">Tk</th></tr><tr><td>Estimated total</td><td class="num">${money(g)}</td></tr><tr><td>Discount (${num(t.discount)}%)</td><td class="num">− ${money(g-q)}</td></tr><tr class="total"><td>Quoted price</td><td class="num">${money(q)}</td></tr><tr><td>Tender security (${num(t.earnest)}%)</td><td class="num">${money(q*num(t.earnest)/100)}</td></tr></table><p><b>In words:</b> ${words(q)}</p>${signs()}</div>`;},
+recycle:()=>title('🗑️ '+L('রিসাইকেল বিন','Recycle Bin'))+`<div class="card"><button class="btn red" onclick="emptyRecycle()">${L('বিন খালি করুন','Empty bin')}</button><div class="scroll"><table><tr><th>${L('কোথা থেকে','From')}</th><th>${L('আইটেম','Item')}</th><th>${L('মোছার সময়','Deleted at')}</th><th></th></tr>${DB.recycle.slice().reverse().slice(0,300).map(r=>{const d=r.data||{};return `<tr><td>${esc(r.coll)}</td><td>${esc(d.name||d.desc||d.item||d.member||d.type||d.no||'Row')}</td><td>${esc(r.deletedAt)}</td><td><button class="mini" onclick="restoreItem(${r.id})">♻ ${L('ফেরান','Restore')}</button><button class="mini" onclick="permDelete(${r.id})">✕</button></td></tr>`}).join('')}</table></div></div>`,
+backup(){const f=(k,l)=>`<label>${l}<input value="${esc(DB[k])}" onchange="DB.${k}=this.value.trim();save()"></label>`;
+  return title('💾 '+L('ব্যাকআপ ও সেটিংস','Backup & Settings'))+`<div class="card"><div class="grid">${f('company',L('কোম্পানি / অফিসের নাম','Company / office name'))}${f('address',L('ঠিকানা','Address'))}${DB.sign.map((s,i)=>`<label>${L('স্বাক্ষর','Signature')} ${i+1}<input value="${esc(s)}" onchange="DB.sign[${i}]=this.value;save()"></label>`).join('')}</div></div><div class="card"><h3>${L('ব্যাকআপ / রিস্টোর','Backup / Restore')}</h3><p class="small">${L('ডাটা শুধু এই ব্রাউজারে থাকে। শেষ ব্যাকআপ','Data lives only in this browser. Last backup')}: ${esc(DB.lastBackup)||'—'}</p><button class="btn green" onclick="downloadBackup()">⬇ ${L('ব্যাকআপ ডাউনলোড','Download backup')}</button><label style="margin-top:14px">${L('ব্যাকআপ থেকে রিস্টোর (পুরোনো ভার্সনের ফাইলও চলবে)','Restore from backup (older versions work too)')}<input type="file" accept=".json" onchange="restoreBackup(event)"></label><button class="btn red" onclick="clearAll()">${L('সব ডাটা মুছুন','Clear all data')}</button></div>`;}
+};
+let blank=false;
+/* ---------- actions ---------- */
+function pushRate(){const r=gAll()[G.st.r];if(!r||!r.item)return;let l=DB.lib.find(x=>x.desc===r.item);if(!l){l={id:newId(),part:'A',section:'Miscellaneous',code:'',desc:r.item,unit:'cum',mat:'',PWD:0,LGED:0,RHD:0,Custom:0};DB.lib.push(l);}l[DB.rateSchedule]=+rateFinal(r).toFixed(2);commit();toast('➜ '+DB.rateSchedule+' ✔');}
+function restoreItem(id){const e=DB.recycle.find(x=>x.id===id);if(!e||!ARR.includes(e.coll))return;DB[e.coll].push(e.data);if(e.children)DB.meas.push(...e.children);if(e.qty)DB.billQty[e.data.id]=e.qty;DB.recycle=DB.recycle.filter(x=>x!==e);migrate(DB);save();}
+function permDelete(id){if(!confirm(L('স্থায়ীভাবে মুছবেন?','Delete permanently?')))return;DB.recycle=DB.recycle.filter(x=>x.id!==id);save();}
+function emptyRecycle(){if(!confirm(L('বিন খালি করবেন?','Empty the bin?')))return;DB.recycle=[];save();}
+function downloadBackup(){DB.lastBackup=today();commit();download('Building_BOQ_Backup_'+today()+'.json',JSON.stringify(DB,null,2),'application/json');render();}
+function restoreBackup(e){const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{let d;try{d=cleanBackup(JSON.parse(r.result));}catch(x){return alert(L('ফাইলটি সঠিক ব্যাকআপ নয়।','Not a valid backup file.'));}if(!confirm(L('বর্তমান ডাটা বদলে যাবে। রিস্টোর করবেন?','Current data will be replaced. Restore?')))return;if(!d.libVer||d.libVer<2)mergeLib(d);DB=d;save();toast('✔');};r.readAsText(f);}
+function clearAll(){if(!confirm(L('সব ডাটা স্থায়ীভাবে মুছে যাবে। নিশ্চিত?','All data will be permanently erased. Sure?')))return;DB=defaults();DB.lib=seedLib();mergeLib(DB);snapshot=JSON.stringify(DB);persist();undoStack.length=redoStack.length=0;render();}
+/* ---------- render ---------- */
+function menus(){return [
+ [L('প্রধান','Main'),[['dashboard','🏠',L('ড্যাশবোর্ড','Dashboard','डैशबोर्ड')],['projects','📁',L('প্রজেক্ট','Projects','प्रोजेक्ट')],['buildings','🏢',L('বিল্ডিং ও ফ্লোর','Buildings','बिल्डिंग')]]],
+ ['BOQ',[['boq','📊',L('BOQ শিট','BOQ Sheet')],['trades','🛠️',L('ট্রেড এস্টিমেটর','Trade Estimators')],['meas','📏',L('মেজারমেন্ট শিট','Measurement Sheet')],['bbs','🔩','BBS'],['library','📚',L('আইটেম ও রেট লাইব্রেরি','Item & Rate Library')],['rate','🧮',L('রেট অ্যানালাইসিস','Rate Analysis')]]],
+ [L('রিপোর্ট ও বিল','Reports & Bills'),[['abstract','🧾',L('অ্যাবস্ট্রাক্ট অব কস্ট','Abstract of Cost')],['report','🖨',L('BOQ রিপোর্ট','BOQ Report')],['matreq','🧱',L('মালামালের চাহিদা','Material Requirement')],['tender','📋',L('টেন্ডার ও কোটেশন','Tender')],['bill','💵',L('রানিং বিল','Running Bill')]]],
+ [L('সাইট','Site'),[['materials','📦',L('স্টক','Stock')],['labour','👷',L('লেবার','Labour')],['equip','🚜',L('ইকুইপমেন্ট','Equipment')]]],
+ [L('টুল','Tools'),[['calc','🔢',L('ক্যালকুলেটর','Calculators')],['converter','🔄',L('ইউনিট কনভার্টার','Unit Converter')],['recycle','🗑️',L('রিসাইকেল বিন','Recycle Bin')],['backup','💾',L('ব্যাকআপ ও সেটিংস','Backup & Settings')]]]];}
+function fillTop(){$('projSel').innerHTML=`<option value="0">📁 ${L('সব প্রজেক্ট','All projects','सभी प्रोजेक्ट')}</option>`+DB.projects.map(p=>`<option value="${p.id}">${esc(p.name||'—')}</option>`).join('');$('projSel').value=String(DB.activeProject||0);}
+function render(){
+  document.body.classList.toggle('dark',!!DB.dark);document.documentElement.lang=DB.lang;
+  $('nav').innerHTML=menus().map(g=>`<h4>${g[0]}</h4>`+g[1].map(m=>`<button class="${page===m[0]?'active':''}" onclick="go('${m[0]}')">${m[1]} ${m[2]}</button>`).join('')).join('');
+  fillTop();$('langSel').value=DB.lang;$('unitSel').value=DB.unitSystem;
+  const y=window.scrollY;G=null;$('main').innerHTML=PAGES[page]();if(G)gDraw();window.scrollTo(0,y);
+}
+function go(p){page=p;$('nav').classList.remove('open');render();window.scrollTo(0,0);}
+function pref(k,v){DB[k]=v;save();}
+if(!DB.libVer||DB.libVer<2){mergeLib(DB);snapshot=JSON.stringify(DB);}
+render();
+
+</script>
+</body>
+</html>
